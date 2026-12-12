@@ -104,7 +104,7 @@ audio{width:100%;margin-top:8px}
 </section>
 
 <section id="chat"><div id="msgs"></div>
-<button class="btn sec" id="cclr">Clear chat memory</button></section>
+<button class="btn sec" id="cdl">⬇ Download chat</button><button class="btn sec" id="cclr">Clear chat memory</button></section>
 
 <section id="image"><div class="card">
 <h3>AI image</h3><p class="note" style="margin-top:0">Describe the picture below and tap Run.</p>
@@ -118,6 +118,7 @@ audio{width:100%;margin-top:8px}
 <div class="row"><div><label>Length</label><select id="mL"><option value="10">10 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option></select></div><div><label>Text language</label><select id="mG"><option>Malayalam</option><option>English</option><option>Hindi</option></select></div></div>
 <button class="btn" id="mrec">● Record video</button><span id="mst" class="note"></span>
 <p class="note">Type your video idea below and tap Run. Recording exports a 9:16 clip in real time (no audio).</p></div>
+<div id="mout"></div>
 <div class="card"><h3>Quick text animation</h3>
 <input id="mt" value="META BY SAHAL">
 <div class="row"><div><label>Style</label><select id="ms"><option>Pop</option><option>Slide</option><option>Typewriter</option><option>Glitch</option><option>Wave</option></select></div><div><label>Text</label><input type="color" id="mf" value="#ffffff"></div><div><label>Background</label><input type="color" id="mb" value="#ff6a2b"></div></div>
@@ -127,7 +128,7 @@ audio{width:100%;margin-top:8px}
 <h3>AI video storyboard</h3>
 <div class="row"><div><label>Length</label><select id="vn"><option value="10">10 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option></select></div><div><label>Narration language</label><select id="vl"><option>Malayalam</option><option>English</option><option>Hindi</option></select></div></div>
 <p class="note">Type your video idea below and tap Run. Real AI footage needs a video API (Runway, Veo) through a backend later.</p></div>
-<div id="vout"></div><button class="btn sec" id="vcopy" style="display:none">Copy storyboard</button></section>
+<div id="vout"></div><button class="btn sec" id="vcopy" style="display:none">Copy storyboard</button><button class="btn sec" id="vdl" style="display:none">⬇ Download</button></section>
 
 <section id="voice">
 <div class="card"><h3>1. Record your voice sample</h3>
@@ -138,14 +139,14 @@ audio{width:100%;margin-top:8px}
 <p class="note" style="margin-top:0">Type the text below and tap Run to hear it.</p>
 <label>Voice</label><select id="vsel"></select>
 <div class="row"><div><label>Pitch</label><input type="range" id="vp" min="0.5" max="2" step="0.1" value="1"></div><div><label>Speed</label><input type="range" id="vr" min="0.5" max="2" step="0.1" value="1"></div></div>
-<p class="note">Uses your phone's built-in voices. Real voice cloning needs a service like ElevenLabs through a backend.</p></div></section>
+<p class="note">Uses your phone's built-in voices (playback only, it can't be saved as a file). Your recorded samples above can be downloaded. Real voice cloning needs a service like ElevenLabs.</p></div></section>
 
 <section id="three"><div class="card">
 <canvas id="tc" width="600" height="600"></canvas>
 <div class="row"><div><label>Shape</label><select id="ts"><option value="k">Torus knot</option><option value="i">Icosahedron</option><option value="b">Cube</option><option value="t">Torus</option></select></div><div><label>Color</label><input type="color" id="tcol" value="#ff6a2b"></div></div>
 <div class="row"><div><label>Speed</label><input type="range" id="tsp" min="0" max="3" step="0.1" value="1"></div><div><label>Style</label><select id="tw"><option value="0">Solid</option><option value="1">Wireframe</option></select></div></div>
 <button class="btn" id="trec">● Record 5s video</button>
-<p class="note">Or describe a shape below (e.g. "blue wireframe cube") and tap Run.</p></div></section>
+<p class="note">Or describe a shape below (e.g. "blue wireframe cube") and tap Run.</p></div><div id="tout"></div></section>
 
 <section id="admin">
 <div class="card"><h3>👥 Users</h3><p class="note" style="margin-top:0">Plans, trials and usage. Chats and voice samples are never visible here.</p><button class="btn sec" id="adRef">Refresh</button><div id="adUsers"></div></div>
@@ -258,10 +259,23 @@ async function askJSON(p,o){const t=await ask(p,o),s=t.indexOf('{'),e=t.lastInde
 const FAST='helper';
 
 /* SAVE / SHARE */
-async function save(blob,name){try{const C=window.Capacitor,fs=C&&C.Plugins&&C.Plugins.Filesystem;
- if(fs){const u=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
-  const r=await fs.writeFile({path:name,data:btoa(b),directory:'CACHE'});const sh=C.Plugins.Share;if(sh)await sh.share({title:name,url:r.uri,dialogTitle:'Save or share'});else toast('Saved')}
- else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('Could not save')}}
+async function toB64(blob){const u=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(b)}
+const FS=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Filesystem;
+async function shareFile(blob,name){try{const fs=FS();
+ if(fs){const r=await fs.writeFile({path:name,data:await toB64(blob),directory:'CACHE'});const sh=Capacitor.Plugins.Share;if(sh)await sh.share({title:name,url:r.uri,dialogTitle:'Share or save'});else toast('Sharing not available')}
+ else if(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:blob.type})]}))await navigator.share({files:[new File([blob],name,{type:blob.type})]});
+ else downloadFile(blob,name)}catch(e){if(!/cancel|abort/i.test(String(e&&e.message)))toast('Could not share')}}
+async function downloadFile(blob,name){try{const fs=FS();
+ if(fs){try{const pm=fs.requestPermissions&&await fs.requestPermissions();}catch(e){}
+  await fs.writeFile({path:'SahalStudio/'+name,data:await toB64(blob),directory:'DOCUMENTS',recursive:true});toast('Saved to Documents › SahalStudio');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Downloaded')}
+ catch(e){toast('Could not save to phone. Opening share…');shareFile(blob,name)}}
+const save=downloadFile;
+function dlButtons(box,blob,name){const d=document.createElement('button');d.className='btn';d.textContent='⬇ Download';d.onclick=()=>downloadFile(blob,name);
+ const s=document.createElement('button');s.className='btn sec';s.textContent='↗ Share';s.onclick=()=>shareFile(blob,name);box.append(d,s)}
+function showVideo(outId,blob,name){const box=$(outId);box.textContent='';const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent='🎬 Your video is ready';
+ const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=URL.createObjectURL(blob);v.style.cssText='width:100%;max-width:300px;display:block;margin:8px auto;border-radius:12px;background:#000';
+ const n=document.createElement('p');n.className='note';n.textContent=name+' · '+(blob.size/1048576).toFixed(1)+' MB';c.append(h,v,n);dlButtons(c,blob,name);box.appendChild(c);c.scrollIntoView({behavior:'smooth',block:'center'})}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy not available')}}
 const pickMime=()=>{try{return ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||''}catch(e){return ''}};
 
@@ -272,6 +286,7 @@ function addMsg(r,t){$('msgs').querySelector('.empty')?.remove();const d=documen
 function chatEmpty(){if(!$('msgs').children.length){const e=document.createElement('div');e.className='empty';e.textContent='Ask anything. Chat is remembered on this phone. Tap a reply to copy it.';$('msgs').appendChild(e)}}
 function loadChat(){try{hist=JSON.parse(LS.get(chatKey(),'[]'))||[]}catch(e){hist=[]}$('msgs').textContent='';hist.forEach(m=>addMsg(m.r==='u'?'u':'a',m.t));chatEmpty()}chatEmpty();
 const persist=()=>LS.set(chatKey(),JSON.stringify(hist.slice(-40)));
+$('cdl').onclick=()=>{if(!hist.length){toast('No chat yet');return}downloadFile(new Blob([hist.map(m=>(m.r==='u'?'You: ':'Sahal Studio: ')+m.t).join('\n\n')],{type:'text/plain'}),'chat-'+Date.now()+'.txt')};
 $('cclr').onclick=()=>{hist=[];persist();$('msgs').textContent='';chatEmpty();toast('Chat memory cleared')};
 async function doChat(p){addMsg('u',p);hist.push({r:'u',t:p});persist();const el=addMsg('a','…');status('Thinking…');
  let msgs=hist.slice(-20).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));while(msgs.length&&msgs[0].role!=='user')msgs.shift();
@@ -290,12 +305,12 @@ async function doImage(p){const asp=$('iA').value,[w,h]=SIZES[asp],style=$('iS')
   let r;try{r=await fetch(url)}catch(e){throw new ApiErr('Image service did not respond. Try again in a moment.')}
   if(!r.ok)throw new ApiErr('Image service is busy ('+r.status+'). Try again in a moment.');blob=await r.blob();
   const img=new Image();img.src=URL.createObjectURL(blob);card.querySelector('.ph').replaceWith(img);
-  const b=document.createElement('button');b.className='btn sec';b.textContent='Save / Share';b.onclick=()=>save(blob,'sahal-image-'+Date.now()+'.png');card.querySelector('.act').appendChild(b);status('Image ready')}
+  dlButtons(card.querySelector('.act'),blob,'sahal-image-'+Date.now()+'.'+((blob.type||'').includes('png')?'png':'jpg'));status('Image ready')}
  catch(e){card.remove();throw e}}
 
 /* RECORD CANVAS */
-function recCanvas(c,btn,name,ms){const old=btn.textContent,mt=pickMime();try{const r=new MediaRecorder(c.captureStream(30),mt?{mimeType:mt}:undefined);const ch=[];r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
- r.onstop=()=>{btn.textContent=old;btn.disabled=false;const type=r.mimeType||mt||'video/webm';save(new Blob(ch,{type}),name+(type.includes('mp4')?'.mp4':'.webm'))};
+function recCanvas(c,btn,name,ms,outId){const old=btn.textContent,mt=pickMime();try{const r=new MediaRecorder(c.captureStream(30),mt?{mimeType:mt}:undefined);const ch=[];r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+ r.onstop=()=>{btn.textContent=old;btn.disabled=false;const type=r.mimeType||mt||'video/webm';const bl=new Blob(ch,{type}),fn=name+'-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');if(outId)showVideo(outId,bl,fn);else downloadFile(bl,fn);status('Video ready. Tap Download to save it.')};
  btn.disabled=true;btn.textContent='Recording…';r.start(500);setTimeout(()=>r.stop(),ms||5000)}catch(e){toast('Video recording is not supported on this phone')}}
 
 /* MOTION */
@@ -327,7 +342,7 @@ function drawScenes(now){const tot=scenes.reduce((a,s)=>a+s.seconds,0),T=((now-t
  x.fillStyle=s.accent;x.fillRect(0,H-10,W*T/tot,10)}
 (function mloop(now){if(cur==='motion'){try{scenes?drawScenes(now):drawText(now)}catch(e){}}requestAnimationFrame(mloop)})(performance.now());
 $('mqt').onclick=()=>{scenes=null;t0=performance.now();$('mst').textContent=''};
-$('mrec').onclick=()=>{t0=performance.now();recCanvas(mc,$('mrec'),'motion-video',scenes?scenes.reduce((a,s)=>a+s.seconds,0)*1000:5000)};
+$('mrec').onclick=()=>{t0=performance.now();recCanvas(mc,$('mrec'),'motion-video',scenes?scenes.reduce((a,s)=>a+s.seconds,0)*1000:5000,'mout')};
 async function doMotion(p){status('Designing your motion video…');$('mst').textContent='';const L=+$('mL').value,n={10:3,30:7,60:12}[L];
  const j=await askJSON('Design a vertical motion-graphics explainer video of exactly '+L+' seconds about: '+p+'. Use '+n+' scenes; scene seconds must total '+L+'. On-screen text language: '+$('mG').value+'. Headline under 7 words, sub under 14 words. Bold dark background colors with high-contrast fg and a vivid accent. Return ONLY JSON: {"scenes":[{"headline":string,"sub":string,"emoji":string (one emoji),"bg":"#rrggbb","fg":"#rrggbb","accent":"#rrggbb","seconds":number}]}',{kind:'motion'});
  if(!Array.isArray(j.scenes)||!j.scenes.length)throw new ApiErr('Got an unexpected answer. Tap Run again.');
@@ -335,13 +350,13 @@ async function doMotion(p){status('Designing your motion video…');$('mst').tex
  t0=performance.now();$('mst').textContent=scenes.length+' scenes · '+scenes.reduce((a,s)=>a+s.seconds,0)+'s';status('Motion video ready. Tap Record to save it.')}
 
 /* AI VIDEO */
-let last='';$('vcopy').onclick=()=>copyTxt(last);
+let last='';$('vcopy').onclick=()=>copyTxt(last);$('vdl').onclick=()=>downloadFile(new Blob([last],{type:'text/plain'}),'storyboard-'+Date.now()+'.txt');
 async function doVideo(p){status('Writing storyboard…');const L=$('vn').value,o=$('vout');
  const j=await askJSON('Create a '+L+'-second vertical short-video storyboard with '+({10:3,30:6,60:10}[L])+' scenes (scene seconds must total exactly '+L+') for: '+p+'\nNarration language: '+$('vl').value+'. Return ONLY JSON: {"title":string,"scenes":[{"title":string,"visual":string,"narration":string,"seconds":number}]}',{kind:'video'});
  if(!Array.isArray(j.scenes))throw new ApiErr('Got an unexpected answer. Tap Run again.');
  o.textContent='';const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=j.title||'Storyboard';c.appendChild(h);last=(j.title||'')+'\n';
  j.scenes.forEach((sc,i)=>{const d=document.createElement('div');d.className='scene';const a=document.createElement('b');a.textContent=(i+1)+'. '+sc.title+' ('+sc.seconds+'s)';const v=document.createElement('div');v.textContent='Visual: '+sc.visual;const nn=document.createElement('div');nn.textContent='VO: '+sc.narration;d.append(a,v,nn);c.appendChild(d);last+='\n'+(i+1)+'. '+sc.title+'\nVisual: '+sc.visual+'\nVO: '+sc.narration+'\n'});
- o.appendChild(c);$('vcopy').style.display='inline-block';status('Storyboard ready')}
+ o.appendChild(c);$('vcopy').style.display='inline-block';$('vdl').style.display='inline-block';status('Storyboard ready')}
 
 /* VOICE */
 const TTS=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.TextToSpeech;let nVoices=[];
@@ -367,7 +382,7 @@ $('rbtn').onclick=async()=>{
  if(mr&&mr.state==='recording'){mr.stop();return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(st);chunks=[];
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=()=>{clearInterval(tm);st.getTracks().forEach(t=>t.stop());const type=mr.mimeType||'audio/webm',b=new Blob(chunks,{type});n++;const d=document.createElement('div');d.innerHTML='<label></label><audio controls></audio><button class="btn sec">Save</button>';d.querySelector('label').textContent='Sample '+n+' · '+fmt(el);d.querySelector('audio').src=URL.createObjectURL(b);d.querySelector('button').onclick=()=>save(b,'voice-sample-'+n+(type.includes('mp4')?'.m4a':'.webm'));$('samples').appendChild(d);$('rbtn').textContent='● Record';$('rstat').textContent=' Saved'};
+  mr.onstop=()=>{clearInterval(tm);st.getTracks().forEach(t=>t.stop());const type=mr.mimeType||'audio/webm',b=new Blob(chunks,{type});n++;const d=document.createElement('div');d.innerHTML='<label></label><audio controls></audio><div class="act"></div>';d.querySelector('label').textContent='Sample '+n+' · '+fmt(el);d.querySelector('audio').src=URL.createObjectURL(b);dlButtons(d.querySelector('.act'),b,'voice-sample-'+n+'-'+Date.now()+(type.includes('mp4')?'.m4a':'.webm'));$('samples').appendChild(d);$('rbtn').textContent='● Record';$('rstat').textContent=' Saved'};
   mr.start(1000);el=0;$('rbtn').textContent='■ Stop';$('rstat').textContent=' 0:00 / 10:00';tm=setInterval(()=>{el++;$('rstat').textContent=' '+fmt(el)+' / 10:00';if(el>=600&&mr.state==='recording')mr.stop()},1000)}
  catch(e){$('rstat').textContent=' Allow microphone permission for Sahal Studio in phone Settings.'}};
 
@@ -380,7 +395,7 @@ try{if(!window.THREE)throw 0;const ren=new THREE.WebGLRenderer({canvas:$('tc'),a
  mk=()=>{if(mesh){sc.remove(mesh);mesh.geometry.dispose()}mesh=new THREE.Mesh(geos[$('ts').value](),mat);sc.add(mesh)};mk();
  $('ts').onchange=mk;$('tcol').oninput=()=>mat.color.set($('tcol').value);$('tw').onchange=()=>{mat.wireframe=$('tw').value==='1'};
  let tt=0;(function a(){if(cur==='three'){tt+=.01*(+$('tsp').value);mesh.rotation.x=tt*.7;mesh.rotation.y=tt;mesh.position.y=Math.sin(tt*2)*.2;ren.render(sc,cam)}requestAnimationFrame(a)})();
- $('trec').onclick=()=>recCanvas($('tc'),$('trec'),'3d-animation');
+ $('trec').onclick=()=>recCanvas($('tc'),$('trec'),'3d-animation',5000,'tout');
 }catch(e){$('three').innerHTML='<div class="card empty">3D is not supported on this phone.</div>'}
 function apply3D(j){if(!mat)throw new ApiErr('3D is not supported on this phone.');if(['k','i','b','t'].includes(j.shape)){$('ts').value=j.shape;mk()}if(/^#[0-9a-f]{6}$/i.test(j.color||'')){$('tcol').value=j.color;mat.color.set(j.color)}if(typeof j.wireframe==='boolean'){$('tw').value=j.wireframe?'1':'0';mat.wireframe=j.wireframe}if(+j.speed>=0&&+j.speed<=3&&j.speed!==undefined&&j.speed!==null)$('tsp').value=+j.speed;status('3D updated')}
 const COLORS={red:'#e53935',blue:'#1e88e5',green:'#43a047',yellow:'#fdd835',orange:'#ff6a2b',purple:'#8e24aa',violet:'#8e24aa',pink:'#ec407a',white:'#ffffff',black:'#222222',gold:'#d4af37',silver:'#c0c0c0',cyan:'#00bcd4',teal:'#009688',brown:'#8d6e63',grey:'#9e9e9e',gray:'#9e9e9e'};
