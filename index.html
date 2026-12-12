@@ -222,7 +222,7 @@ $('aGo').onclick=async()=>{const e=$('aE').value.trim(),p=$('aP').value;if(!/^\S
  try{if(signup){const {data,error}=await sb.auth.signUp({email:e,password:p});if(error)throw error;
    if(!data.session){authMode(false);$('aE').value=e;$('aMsg').textContent='Account created! Open the confirmation email sent to '+e+' (check spam too), tap the link, then log in here.'}}
   else{const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error}}
- catch(err){const m=String(err&&err.message||'');$('aMsg').textContent=/confirm/i.test(m)?'Please confirm your email first (check inbox and spam), then log in.':/invalid/i.test(m)?'Wrong email or password.':/registered|exists/i.test(m)?'This email already has an account. Log in instead.':/rate|many|security purposes/i.test(m)?'Too many tries. Wait a few minutes and try again.':/fetch|network/i.test(m)?'No internet connection.':(m||'Something went wrong.')}
+ catch(err){const m=String(err&&err.message||'');$('aMsg').textContent=/confirm/i.test(m)?'Please confirm your email first (check inbox and spam), then log in.':/invalid/i.test(m)?'Wrong email or password, or email not confirmed yet. Tap the link in the confirmation email first.':/registered|exists/i.test(m)?'This email already has an account. Log in instead.':/rate|many|security purposes/i.test(m)?'Too many tries. Wait a few minutes and try again.':/fetch|network/i.test(m)?'No internet connection.':(m||'Something went wrong.')}
  $('aGo').disabled=false};
 
 async function loadCfg(){try{const {data}=await sb.from('app_config').select('key,value');(data||[]).forEach(r=>CFG[r.key]=r.value)}catch(e){}}
@@ -344,9 +344,24 @@ async function doVideo(p){status('Writing storyboard…');const L=$('vn').value,
  o.appendChild(c);$('vcopy').style.display='inline-block';status('Storyboard ready')}
 
 /* VOICE */
-function loadVoices(){try{const v=speechSynthesis.getVoices(),cv=$('vsel').value;$('vsel').innerHTML='';v.forEach((x,i)=>{const o=document.createElement('option');o.value=i;o.textContent=x.name+' ('+x.lang+')';$('vsel').appendChild(o)});if(cv)$('vsel').value=cv}catch(e){}}
-try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
-function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=speechSynthesis.getVoices()[$('vsel').value];if(v){u.voice=v;u.lang=v.lang}u.pitch=+$('vp').value;u.rate=+$('vr').value;speechSynthesis.speak(u);status('Speaking…');u.onend=()=>status('')}catch(e){throw new ApiErr('Text to speech is not available on this phone.')}}
+const TTS=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.TextToSpeech;let nVoices=[];
+function addOpt(v,t){const o=document.createElement('option');o.value=v;o.textContent=t;$('vsel').appendChild(o)}
+async function loadVoices(){const cv=$('vsel').value;$('vsel').innerHTML='';addOpt('auto','Auto (match text language)');
+ try{const T=TTS();if(T){const r=await T.getSupportedVoices();nVoices=(r&&r.voices)||[];nVoices.forEach((x,i)=>{if(/^(ml|en|hi|ta)/i.test(x.lang||''))addOpt('n'+i,(x.name||'Voice')+' ('+x.lang+')')})}
+  else if(window.speechSynthesis){speechSynthesis.getVoices().forEach((x,i)=>addOpt('w'+i,x.name+' ('+x.lang+')'))}}catch(e){}
+ if(cv&&[...$('vsel').options].some(o=>o.value===cv))$('vsel').value=cv}
+loadVoices();try{if(!TTS()&&window.speechSynthesis)speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+const langOf=t=>/[ഀ-ൿ]/.test(t)?'ml-IN':/[ऀ-ॿ]/.test(t)?'hi-IN':/[஀-௿]/.test(t)?'ta-IN':'en-IN';
+async function speak(t){const sel=$('vsel').value,rate=+$('vr').value,pitch=+$('vp').value,T=TTS();
+ if(T){try{await T.stop()}catch(e){}const o={text:t,rate,pitch,volume:1,category:'playback'};
+  if(sel&&sel[0]==='n'){const v=nVoices[+sel.slice(1)];o.voice=+sel.slice(1);if(v&&v.lang)o.lang=v.lang}else o.lang=langOf(t);
+  status('Speaking…');try{await T.speak(o);status('')}catch(e){const m=String(e&&e.message||e);
+   if(/lang|not supported|unsupported/i.test(m)&&o.lang!=='en-IN'){status('This language voice is not installed. Speaking with English voice…');try{await T.speak({text:t,rate,pitch,lang:'en-IN',category:'playback'});status('')}catch(x){throw new ApiErr('Text to speech failed. Install "Speech Services by Google" from Play Store.')}}
+   else throw new ApiErr('Text to speech failed. Install "Speech Services by Google" from Play Store.')}
+  return}
+ if(!window.speechSynthesis)throw new ApiErr('Text to speech is not available on this phone.');
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(sel&&sel[0]==='w'){const v=speechSynthesis.getVoices()[+sel.slice(1)];if(v){u.voice=v;u.lang=v.lang}}else u.lang=langOf(t);
+ u.pitch=pitch;u.rate=rate;u.onend=()=>status('');status('Speaking…');speechSynthesis.speak(u)}
 let mr=null,chunks=[],n=0,tm=null,el=0;const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 $('rbtn').onclick=async()=>{
  if(mr&&mr.state==='recording'){mr.stop();return}
