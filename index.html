@@ -35,6 +35,11 @@ audio{width:100%;margin-top:6px}
 </head>
 <body>
 <h1>Sahal Studio <button onclick="resetKey()" style="float:right;font-size:12px;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:10px;padding:5px 9px">API key</button></h1>
+<div class="card" id="runbar">
+<label>Prompt (type anything: chat, motion video, storyboard, 3D, speak)</label>
+<textarea id="ap" rows="2" placeholder="e.g. 30 second Malayalam motion video about saving money"></textarea>
+<button class="btn" id="arun">▶ Run</button><span id="ast" class="note"></span>
+</div>
 <nav id="nav"></nav>
 
 <section id="chat"><div class="card">
@@ -189,6 +194,18 @@ try{ren=new THREE.WebGLRenderer({canvas:$('tc'),antialias:true,preserveDrawingBu
  let tt=0;(function a(){tt+=.01*(+$('tsp').value);mesh.rotation.x=tt*.7;mesh.rotation.y=tt;mesh.position.y=Math.sin(tt*2)*.2;ren.setClearColor(0x111111,1);ren.render(sc,cam);requestAnimationFrame(a)})();
 }catch(e){$('three').textContent='3D is not supported on this device.'}
 $('trec').onclick=()=>recCanvas($('tc'),$('trec'),'3d-animation.webm');
+
+/* RUN BAR: one prompt, Claude picks the tool */
+$('arun').onclick=async()=>{const p=$('ap').value.trim();if(!p)return;$('ast').textContent=' Thinking…';$('arun').disabled=true;
+ try{const j=await shim.json('You route a user request inside a creator app. Tools: chat (questions, writing, conversation), motion (motion-graphics video from an idea), video (AI video storyboard / reel script), three (3D shape: k torus knot, i icosahedron, b cube, t torus, with color and wireframe), voice (speak a given text aloud). Request: '+p+'\nReturn ONLY JSON: {"tool":"chat|motion|video|three|voice","input":string (the idea, or the exact text to speak),"length":10|30|60,"language":"Malayalam|English|Hindi","shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean}');
+  const t=j.tool,inp=String(j.input||p),L=[10,30,60].includes(+j.length)?String(+j.length):'30',lang=['Malayalam','English','Hindi'].includes(j.language)?j.language:'English';
+  if(t==='motion'){show('motion');$('mi').value=inp;$('mL').value=L;$('mG').value=lang;$('mgen').click()}
+  else if(t==='video'){show('video');$('vi').value=inp;$('vn').value=L;$('vl').value=lang;$('vbtn').click()}
+  else if(t==='three'){show('three');if(['k','i','b','t'].includes(j.shape)){$('ts').value=j.shape;if($('ts').onchange)$('ts').onchange()}if(/^#[0-9a-f]{6}$/i.test(j.color||'')){$('tcol').value=j.color;if($('tcol').oninput)$('tcol').oninput()}$('tw').value=j.wireframe?'1':'0';if($('tw').onchange)$('tw').onchange()}
+  else if(t==='voice'){show('voice');$('vtxt').value=inp;$('vgo').click()}
+  else{show('chat');$('cin').value=p;send()}
+  $('ast').textContent=' → '+({chat:'Chatbot',motion:'Motion',video:'AI Video',three:'3D',voice:'Voice'}[t]||'Chatbot')}
+ catch(e){$('ast').textContent=' Could not run. Try again.'}$('arun').disabled=false};
 </script>
 </body>
 </html>
