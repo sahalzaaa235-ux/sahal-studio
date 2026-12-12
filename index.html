@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b0b0c">
 <script src="three.min.js"></script>
+<script src="supabase.js"></script>
 <style>
 :root{--bg:#0b0b0c;--card:#151517;--card2:#1c1c1f;--bd:#2a2a2f;--fg:#f4f2ef;--mut:#9a958e;--ac:#ff6a2b;--ac2:#ffb347;--ok:#3ecf8e;--err:#ff5d5d;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -72,14 +73,33 @@ audio{width:100%;margin-top:8px}
 .ok{color:var(--ok);font-size:12px}
 #toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#2a2a2f;color:var(--fg);padding:9px 14px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .2s;z-index:50;pointer-events:none}
 #toast.on{opacity:1}
+.badge{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--bd);color:var(--ac2);margin-left:4px;font-weight:600}
+.badge:empty{display:none}
+#banner{display:none;margin:2px 0 10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,106,43,.18),rgba(255,179,71,.12));border:1px solid rgba(255,106,43,.4);font-size:13px}
+.auth{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px}
+.auth.on{display:flex}
+.abox{width:100%;max-width:380px;text-align:center}
+.abox .logo{width:64px;height:64px;font-size:30px;border-radius:20px;margin:0 auto 14px}
+.abox h2{margin:0}.abox p{color:var(--mut);margin:4px 0 18px}
+.abox input{margin-bottom:10px}
+.abox .btn{width:100%;margin:6px 0 0;padding:13px}
+.link{background:none;border:0;color:var(--ac2);margin-top:14px;font-size:14px}
+#aMsg{margin-top:12px;font-size:13px;color:var(--mut);min-height:18px}
+.urow{border-top:1px solid var(--bd);padding:12px 0}
+.urow b{word-break:break-all}
+.urow .meta{font-size:12px;color:var(--mut);margin:2px 0 6px}
+.urow select{width:auto;padding:7px 9px;margin-right:6px}
+.urow .btn{padding:8px 11px;margin:6px 6px 0 0;font-size:13px}
+.tog{display:flex;align-items:center;font-size:14px;margin:6px 0;color:var(--fg)}
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="logo">S</span>Sahal Studio</div><button class="icon" id="setBtn" aria-label="Settings">⚙</button></header>
+<header><div class="brand"><span class="logo">S</span>Sahal Studio<span class="badge" id="badge"></span></div><button class="icon" id="setBtn" aria-label="Settings">⚙</button></header>
 <nav id="nav"></nav>
+<div id="banner"></div>
 
 <section id="auto">
-<div class="hero"><h2>What do you want to create?</h2><p>Type anything below and tap Run. Sahal Studio picks the right tool.</p></div>
+<div class="hero"><h2 id="welcome">What do you want to create?</h2><p>Type anything below and tap Run. Sahal Studio picks the right tool.</p></div>
 <div class="ex" id="ex"></div>
 </section>
 
@@ -127,15 +147,32 @@ audio{width:100%;margin-top:8px}
 <button class="btn" id="trec">● Record 5s video</button>
 <p class="note">Or describe a shape below (e.g. "blue wireframe cube") and tap Run.</p></div></section>
 
+<section id="admin">
+<div class="card"><h3>👥 Users</h3><p class="note" style="margin-top:0">Plans, trials and usage. Chats and voice samples are never visible here.</p><button class="btn sec" id="adRef">Refresh</button><div id="adUsers"></div></div>
+<div class="card"><h3>⚙ App settings</h3>
+<label>Welcome text</label><input id="adW">
+<label>Announcement banner (empty = hidden)</label><input id="adA">
+<label>Chatbot personality (system prompt)</label><textarea id="adC" rows="4"></textarea>
+<label>Tabs on / off</label><div id="adT"></div>
+<label>Plan limits (chats per day, motion/video per month)</label><textarea id="adL" rows="9" style="font-family:monospace;font-size:12px"></textarea>
+<button class="btn" id="adSave">Save settings</button></div>
+</section>
+
 <div id="composer"><div class="cbar"><textarea id="ap" rows="1" placeholder="Type a prompt…"></textarea><button id="arun">▶ Run</button></div><div id="ast"></div></div>
 
 <div class="sheet" id="sheet"><div class="box">
-<h2>Settings</h2><div id="smsg"></div>
-<label>Anthropic API key</label><input id="kA" type="password" placeholder="sk-ant-..." autocomplete="off"><div id="kAs" class="ok"></div>
-<label>Image provider</label><select id="kP"><option value="free">Free (Pollinations, no key)</option><option value="openai">OpenAI (your own key)</option></select>
-<div id="kOw"><label>OpenAI API key</label><input id="kO" type="password" placeholder="sk-..." autocomplete="off"><div id="kOs" class="ok"></div></div>
-<button class="btn" id="kSave">Save</button><button class="btn sec" id="kClose">Close</button>
-<p class="note">Keys are stored only on this phone. Never share them in chat or with anyone. Get a Claude key at console.anthropic.com (add credit in Billing first).</p>
+<h2>Account</h2>
+<p id="accE" style="margin:6px 0 2px;word-break:break-all"></p><p id="accP" class="note" style="margin:0"></p>
+<button class="btn sec" id="kOut">Log out</button><button class="btn sec" id="kClose">Close</button>
+<p class="note">Your chats stay on this phone. AI runs on Sahal Studio's secure server, so you don't need any API key.</p>
+</div></div>
+<div class="auth" id="auth"><div class="abox">
+<div class="logo">S</div><h2>Sahal Studio</h2><p id="aSub">Log in to continue</p>
+<input id="aE" type="email" placeholder="Email" autocomplete="email">
+<input id="aP" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
+<button class="btn" id="aGo">Log in</button>
+<button class="link" id="aSw">New here? Create an account</button>
+<div id="aMsg"></div>
 </div></div>
 <div id="toast"></div>
 
@@ -149,37 +186,67 @@ const errMsg=e=>e instanceof ApiErr?e.message:'Something went wrong. Try again.'
 
 /* TABS */
 const TABS=[['auto','✨ Auto'],['chat','💬 Chat'],['image','🖼 Image'],['motion','🎬 Motion'],['video','📽 AI Video'],['voice','🎙 Voice'],['three','🧊 3D']];
-const PH={auto:'Ask or create anything…',chat:'Message…',image:'Describe your image…',motion:'Your video idea…',video:'Reel or ad idea…',voice:'Text to speak…',three:'e.g. blue wireframe cube'};
+const PH={auto:'Ask or create anything…',chat:'Message…',image:'Describe your image…',motion:'Your video idea…',video:'Reel or ad idea…',voice:'Text to speak…',three:'e.g. blue wireframe cube',admin:''};
 let cur='auto';
-TABS.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.t=id;b.onclick=()=>show(id);$('nav').appendChild(b)});
-function show(id){cur=id;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t===id;b.classList.toggle('on',on);if(on&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})});$('ap').placeholder=PH[id];if(id==='chat')scrollEnd()}
+function buildNav(){const t=(CFG.app&&CFG.app.tabs)||{};$('nav').textContent='';const list=TABS.filter(([id])=>id==='auto'||t[id]!==false);if(prof&&prof.role==='admin')list.push(['admin','🛡 Admin']);list.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.t=id;b.onclick=()=>show(id);$('nav').appendChild(b)});if(!list.some(x=>x[0]===cur))cur='auto';show(cur)}
+function show(id){cur=id;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t===id;b.classList.toggle('on',on);if(on&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})});$('ap').placeholder=PH[id]||'';$('composer').style.display=id==='admin'?'none':'';if(id==='chat')scrollEnd();if(id==='admin')loadAdmin()}
 const EX=[['🎬','30 second Malayalam motion video about saving money'],['🖼','Onam sale poster with pookalam and lamps, portrait'],['📽','1 minute reel storyboard about Kerala tea shops'],['💬','Give me 5 Instagram caption ideas for a bakery'],['🧊','Red wireframe torus knot spinning slowly'],['🎙','Say: Namaskaram, welcome to Sahal Studio']];
 EX.forEach(([e,t])=>{const b=document.createElement('button');b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=e;b.querySelector('span').textContent=t;b.onclick=()=>{$('ap').value=t;autosize();$('ap').focus()};$('ex').appendChild(b)});
 
-/* SETTINGS */
-function openSettings(msg){$('smsg').textContent=msg||'';$('kA').value='';$('kO').value='';$('kP').value=LS.get('ss_imgprov','free');
- const a=LS.get('ss_key'),o=LS.get('ss_okey');$('kAs').textContent=a?'Saved ✓ (ends with '+a.slice(-4)+')':'';$('kOs').textContent=o?'Saved ✓ (ends with '+o.slice(-4)+')':'';
- $('kOw').style.display=$('kP').value==='openai'?'block':'none';$('sheet').classList.add('on')}
+/* SUPABASE */
+const SB_URL='https://zcjdxsvmvvyvpcxnqfxg.supabase.co',SB_KEY='sb_publishable_9SlsPUiHFvICsD8BMSgtYw_50f7iZlW';
+let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}catch(e){}
+let me=null,prof=null,CFG={app:{},limits:{}};
+const PLAN_NAMES={free:'Free',lite:'Lite',pro:'Pro',ultra:'Ultra'};
+const paidActive=p=>p&&p.plan!=='free'&&p.plan_ends_at&&new Date(p.plan_ends_at)>Date.now();
+const trialActive=p=>p&&p.trial_ends_at&&new Date(p.trial_ends_at)>Date.now();
+function effPlan(p){if(!p)return 'free';if(p.role==='admin')return 'ultra';if(paidActive(p))return p.plan;if(trialActive(p))return 'lite';return 'free'}
+const daysLeft=d=>Math.max(0,Math.ceil((new Date(d)-Date.now())/864e5));
+function planLabel(p){if(!p)return '';if(p.role==='admin')return 'Admin';if(paidActive(p))return PLAN_NAMES[p.plan]+' · '+daysLeft(p.plan_ends_at)+'d';if(trialActive(p))return 'Trial · '+daysLeft(p.trial_ends_at)+'d left';return 'Free'}
+
+/* ACCOUNT SHEET */
+function openSettings(){$('accE').textContent=me?me.email:'';$('accP').textContent=prof?('Plan: '+planLabel(prof)):'';$('sheet').classList.add('on')}
 $('setBtn').onclick=()=>openSettings();$('kClose').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')};
-$('kP').onchange=()=>{$('kOw').style.display=$('kP').value==='openai'?'block':'none'};
-$('kSave').onclick=()=>{const a=$('kA').value.trim(),o=$('kO').value.trim();if(a)LS.set('ss_key',a);if(o)LS.set('ss_okey',o);LS.set('ss_imgprov',$('kP').value);$('sheet').classList.remove('on');status('');toast('Settings saved')};
+$('kOut').onclick=async()=>{$('sheet').classList.remove('on');try{await sb.auth.signOut()}catch(e){}showAuth()};
 
-/* CLAUDE API */
-async function claude({messages,system,model,max}){
- const k=LS.get('ss_key');if(!k){openSettings('Add your Anthropic API key to start.');throw new ApiErr('Add your Anthropic API key in Settings (⚙).')}
- const body={model:model||'claude-sonnet-5-5',max_tokens:max||4000,messages};if(system)body.system=system;
- let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}catch(e){throw new ApiErr('No internet connection. Check and try again.')}
- if(!r.ok){let m='';try{const d=await r.json();m=(d.error&&d.error.message)||''}catch(e){}
-  if(r.status===401)throw new ApiErr('API key is not valid. Fix it in Settings (⚙).');
-  if(/credit/i.test(m))throw new ApiErr('No API credit. Add credit at console.anthropic.com → Billing.');
-  if(r.status===429)throw new ApiErr('Too many requests. Wait a minute and try again.');
-  if(r.status>=500)throw new ApiErr('Claude is busy right now. Try again shortly.');
-  throw new ApiErr('Error '+r.status+(m?': '+m:''))}
- const d=await r.json();return (d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
-const ask=(p,o)=>claude(Object.assign({messages:[{role:'user',content:p}]},o||{}));
+/* AUTH */
+let signup=false;
+function authMode(s){signup=s;$('aSub').textContent=s?'Create your account · 2 months free trial':'Log in to continue';$('aGo').textContent=s?'Create account':'Log in';$('aSw').textContent=s?'Already have an account? Log in':'New here? Create an account';$('aP').autocomplete=s?'new-password':'current-password';$('aMsg').textContent=''}
+function showAuth(m){me=null;prof=null;$('auth').classList.add('on');authMode(false);if(m)$('aMsg').textContent=m}
+$('aSw').onclick=()=>authMode(!signup);
+$('aGo').onclick=async()=>{const e=$('aE').value.trim(),p=$('aP').value;if(!/^\S+@\S+\.\S+$/.test(e)){$('aMsg').textContent='Enter a valid email.';return}if(p.length<6){$('aMsg').textContent='Password needs at least 6 characters.';return}
+ if(!sb){$('aMsg').textContent='No internet connection. Close and reopen the app.';return}
+ $('aGo').disabled=true;$('aMsg').textContent=signup?'Creating account…':'Logging in…';
+ try{if(signup){const {data,error}=await sb.auth.signUp({email:e,password:p});if(error)throw error;
+   if(!data.session){authMode(false);$('aE').value=e;$('aMsg').textContent='Account created! Open the confirmation email sent to '+e+' (check spam too), tap the link, then log in here.'}}
+  else{const {error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)throw error}}
+ catch(err){const m=String(err&&err.message||'');$('aMsg').textContent=/confirm/i.test(m)?'Please confirm your email first (check inbox and spam), then log in.':/invalid/i.test(m)?'Wrong email or password.':/registered|exists/i.test(m)?'This email already has an account. Log in instead.':/rate|many|security purposes/i.test(m)?'Too many tries. Wait a few minutes and try again.':/fetch|network/i.test(m)?'No internet connection.':(m||'Something went wrong.')}
+ $('aGo').disabled=false};
+
+async function loadCfg(){try{const {data}=await sb.from('app_config').select('key,value');(data||[]).forEach(r=>CFG[r.key]=r.value)}catch(e){}}
+async function enter(user){if(me&&me.id===user.id)return;me=user;$('auth').classList.remove('on');
+ let p=null;for(let i=0;i<3&&!p;i++){try{const {data}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();p=data}catch(e){}if(!p)await new Promise(r=>setTimeout(r,800))}
+ prof=p;await loadCfg();
+ if(prof&&prof.blocked){try{await sb.auth.signOut()}catch(e){}showAuth('Your account is blocked. Contact support.');return}
+ loadChat();applyCfg()}
+function applyCfg(){const a=CFG.app||{};$('welcome').textContent=a.welcome||'What do you want to create?';
+ const b=$('banner');let msg=a.announcement||'';
+ if(!msg&&prof&&prof.role!=='admin'&&!paidActive(prof)&&trialActive(prof)&&daysLeft(prof.trial_ends_at)<=7)msg='Your free trial ends in '+daysLeft(prof.trial_ends_at)+' days.';
+ b.textContent=msg;b.style.display=msg?'block':'none';
+ $('badge').textContent=planLabel(prof);buildNav()}
+
+/* SERVER AI */
+async function ai(kind,messages,max){
+ if(!sb||!me)throw new ApiErr('Please log in first.');
+ let res;try{res=await sb.functions.invoke('ai',{body:{kind,messages,max_tokens:max}})}catch(e){throw new ApiErr('No internet connection. Check and try again.')}
+ const {data,error}=res;
+ if(error){let m='';try{const b=await error.context.json();m=b&&b.error}catch(e){}if(!m&&/fetch|network|Failed to send/i.test(String(error.message)))m='No internet connection. Check and try again.';throw new ApiErr(m||'Server error. Try again.')}
+ if(data&&data.error)throw new ApiErr(data.error);
+ return (data&&data.text)||''}
+const ask=(p,o)=>ai((o&&o.kind)||'helper',[{role:'user',content:p}],o&&o.max);
 async function askJSON(p,o){const t=await ask(p,o),s=t.indexOf('{'),e=t.lastIndexOf('}');try{if(s<0)throw 0;return JSON.parse(t.slice(s,e+1))}catch(x){throw new ApiErr('Got an unexpected answer. Tap Run again.')}}
-const FAST='claude-haiku-5-5';
+const FAST='helper';
 
 /* SAVE / SHARE */
 async function save(blob,name){try{const C=window.Capacitor,fs=C&&C.Plugins&&C.Plugins.Filesystem;
@@ -190,16 +257,16 @@ async function copyTxt(t){try{await navigator.clipboard.writeText(t);toast('Copi
 const pickMime=()=>{try{return ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||''}catch(e){return ''}};
 
 /* CHAT */
-let hist=[];try{hist=JSON.parse(LS.get('ss_chat','[]'))||[]}catch(e){hist=[]}
+let hist=[];const chatKey=()=>'ss_chat_'+(me?me.id:'x');
 const scrollEnd=()=>setTimeout(()=>scrollTo(0,document.body.scrollHeight),30);
 function addMsg(r,t){$('msgs').querySelector('.empty')?.remove();const d=document.createElement('div');d.className='m '+r;d.textContent=t;if(r==='a')d.onclick=()=>copyTxt(d.textContent);$('msgs').appendChild(d);scrollEnd();return d}
 function chatEmpty(){if(!$('msgs').children.length){const e=document.createElement('div');e.className='empty';e.textContent='Ask anything. Chat is remembered on this phone. Tap a reply to copy it.';$('msgs').appendChild(e)}}
-hist.forEach(m=>addMsg(m.r==='u'?'u':'a',m.t));chatEmpty();
-const persist=()=>LS.set('ss_chat',JSON.stringify(hist.slice(-40)));
+function loadChat(){try{hist=JSON.parse(LS.get(chatKey(),'[]'))||[]}catch(e){hist=[]}$('msgs').textContent='';hist.forEach(m=>addMsg(m.r==='u'?'u':'a',m.t));chatEmpty()}chatEmpty();
+const persist=()=>LS.set(chatKey(),JSON.stringify(hist.slice(-40)));
 $('cclr').onclick=()=>{hist=[];persist();$('msgs').textContent='';chatEmpty();toast('Chat memory cleared')};
 async function doChat(p){addMsg('u',p);hist.push({r:'u',t:p});persist();const el=addMsg('a','…');status('Thinking…');
  let msgs=hist.slice(-20).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));while(msgs.length&&msgs[0].role!=='user')msgs.shift();
- try{const t=await claude({messages:msgs,system:'You are Sahal Studio, a friendly creative assistant for a video creator and digital marketer in Kerala. Reply in the language the user writes in (Malayalam, English or Manglish). Be concise and practical.',max:2000});
+ try{const t=await ai('chat',msgs,2000);
   el.textContent=t;hist.push({r:'a',t});persist();status('')}
  catch(e){el.remove();hist.pop();persist();throw e}}
 
@@ -207,17 +274,12 @@ async function doChat(p){addMsg('u',p);hist.push({r:'u',t:p});persist();const el
 const SIZES={square:[1024,1024],portrait:[1024,1536],landscape:[1536,1024]};
 function b64Blob(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:'image/png'})}
 async function doImage(p){const asp=$('iA').value,[w,h]=SIZES[asp],style=$('iS').value;let prompt=p+(style!=='None'?', '+style+' style':'');
- if($('iE').checked){status('Improving your prompt…');try{prompt=(await ask('Rewrite this request as one detailed English prompt for an image generator: subject, setting, lighting, composition'+(style!=='None'?', style: '+style:'')+'. Put any words that must appear in the image in quotes. Under 70 words. Return only the prompt.\n\nRequest: '+p,{model:FAST,max:300})).trim().replace(/^"|"$/g,'')||prompt}catch(e){if(!(e instanceof ApiErr))throw e;if(/key|credit/i.test(e.message))throw e}}
+ if($('iE').checked){status('Improving your prompt…');try{prompt=(await ask('Rewrite this request as one detailed English prompt for an image generator: subject, setting, lighting, composition'+(style!=='None'?', style: '+style:'')+'. Put any words that must appear in the image in quotes. Under 70 words. Return only the prompt.\n\nRequest: '+p,{kind:'helper',max:300})).trim().replace(/^"|"$/g,'')||prompt}catch(e){if(!(e instanceof ApiErr))throw e;if(/key|credit/i.test(e.message))throw e}}
  status('Creating image… (can take up to a minute)');
  const card=document.createElement('div');card.className='img';card.innerHTML='<div class="ph">Creating…</div><div class="cap"></div><div class="act"></div>';card.querySelector('.ph').style.aspectRatio=w+'/'+h;card.querySelector('.cap').textContent=prompt;$('imgs').prepend(card);
- try{let blob;const prov=LS.get('ss_imgprov','free');
-  if(prov==='openai'){const k=LS.get('ss_okey');if(!k){openSettings('Add your OpenAI key, or choose the Free provider.');throw new ApiErr('Add your OpenAI key in Settings, or switch Image provider to Free.')}
-   let r;try{r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify({model:'gpt-image-1',prompt,size:w+'x'+h,n:1})})}catch(e){throw new ApiErr('No internet connection.')}
-   if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new ApiErr(r.status===401?'OpenAI key is not valid. Fix it in Settings.':'OpenAI error '+r.status+(m?': '+m:''))}
-   const d=await r.json();blob=b64Blob(d.data[0].b64_json)}
-  else{const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w+'&height='+h+'&nologo=true&seed='+Math.floor(Math.random()*1e9);
-   let r;try{r=await fetch(url)}catch(e){throw new ApiErr('Free image service did not respond. Try again, or use OpenAI in Settings.')}
-   if(!r.ok)throw new ApiErr('Free image service is busy ('+r.status+'). Try again in a moment.');blob=await r.blob()}
+ try{let blob;const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+w+'&height='+h+'&nologo=true&seed='+Math.floor(Math.random()*1e9);
+  let r;try{r=await fetch(url)}catch(e){throw new ApiErr('Image service did not respond. Try again in a moment.')}
+  if(!r.ok)throw new ApiErr('Image service is busy ('+r.status+'). Try again in a moment.');blob=await r.blob();
   const img=new Image();img.src=URL.createObjectURL(blob);card.querySelector('.ph').replaceWith(img);
   const b=document.createElement('button');b.className='btn sec';b.textContent='Save / Share';b.onclick=()=>save(blob,'sahal-image-'+Date.now()+'.png');card.querySelector('.act').appendChild(b);status('Image ready')}
  catch(e){card.remove();throw e}}
@@ -258,7 +320,7 @@ function drawScenes(now){const tot=scenes.reduce((a,s)=>a+s.seconds,0),T=((now-t
 $('mqt').onclick=()=>{scenes=null;t0=performance.now();$('mst').textContent=''};
 $('mrec').onclick=()=>{t0=performance.now();recCanvas(mc,$('mrec'),'motion-video',scenes?scenes.reduce((a,s)=>a+s.seconds,0)*1000:5000)};
 async function doMotion(p){status('Designing your motion video…');$('mst').textContent='';const L=+$('mL').value,n={10:3,30:7,60:12}[L];
- const j=await askJSON('Design a vertical motion-graphics explainer video of exactly '+L+' seconds about: '+p+'. Use '+n+' scenes; scene seconds must total '+L+'. On-screen text language: '+$('mG').value+'. Headline under 7 words, sub under 14 words. Bold dark background colors with high-contrast fg and a vivid accent. Return ONLY JSON: {"scenes":[{"headline":string,"sub":string,"emoji":string (one emoji),"bg":"#rrggbb","fg":"#rrggbb","accent":"#rrggbb","seconds":number}]}');
+ const j=await askJSON('Design a vertical motion-graphics explainer video of exactly '+L+' seconds about: '+p+'. Use '+n+' scenes; scene seconds must total '+L+'. On-screen text language: '+$('mG').value+'. Headline under 7 words, sub under 14 words. Bold dark background colors with high-contrast fg and a vivid accent. Return ONLY JSON: {"scenes":[{"headline":string,"sub":string,"emoji":string (one emoji),"bg":"#rrggbb","fg":"#rrggbb","accent":"#rrggbb","seconds":number}]}',{kind:'motion'});
  if(!Array.isArray(j.scenes)||!j.scenes.length)throw new ApiErr('Got an unexpected answer. Tap Run again.');
  const ok=c=>/^#[0-9a-f]{6}$/i.test(c||'');scenes=j.scenes.map(s=>({headline:String(s.headline||''),sub:String(s.sub||''),emoji:String(s.emoji||''),bg:ok(s.bg)?s.bg:'#222222',fg:ok(s.fg)?s.fg:'#ffffff',accent:ok(s.accent)?s.accent:'#ff6a2b',seconds:Math.max(2,+s.seconds||3)}));
  t0=performance.now();$('mst').textContent=scenes.length+' scenes · '+scenes.reduce((a,s)=>a+s.seconds,0)+'s';status('Motion video ready. Tap Record to save it.')}
@@ -266,7 +328,7 @@ async function doMotion(p){status('Designing your motion video…');$('mst').tex
 /* AI VIDEO */
 let last='';$('vcopy').onclick=()=>copyTxt(last);
 async function doVideo(p){status('Writing storyboard…');const L=$('vn').value,o=$('vout');
- const j=await askJSON('Create a '+L+'-second vertical short-video storyboard with '+({10:3,30:6,60:10}[L])+' scenes (scene seconds must total exactly '+L+') for: '+p+'\nNarration language: '+$('vl').value+'. Return ONLY JSON: {"title":string,"scenes":[{"title":string,"visual":string,"narration":string,"seconds":number}]}');
+ const j=await askJSON('Create a '+L+'-second vertical short-video storyboard with '+({10:3,30:6,60:10}[L])+' scenes (scene seconds must total exactly '+L+') for: '+p+'\nNarration language: '+$('vl').value+'. Return ONLY JSON: {"title":string,"scenes":[{"title":string,"visual":string,"narration":string,"seconds":number}]}',{kind:'video'});
  if(!Array.isArray(j.scenes))throw new ApiErr('Got an unexpected answer. Tap Run again.');
  o.textContent='';const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=j.title||'Storyboard';c.appendChild(h);last=(j.title||'')+'\n';
  j.scenes.forEach((sc,i)=>{const d=document.createElement('div');d.className='scene';const a=document.createElement('b');a.textContent=(i+1)+'. '+sc.title+' ('+sc.seconds+'s)';const v=document.createElement('div');v.textContent='Visual: '+sc.visual;const nn=document.createElement('div');nn.textContent='VO: '+sc.narration;d.append(a,v,nn);c.appendChild(d);last+='\n'+(i+1)+'. '+sc.title+'\nVisual: '+sc.visual+'\nVO: '+sc.narration+'\n'});
@@ -297,22 +359,22 @@ try{if(!window.THREE)throw 0;const ren=new THREE.WebGLRenderer({canvas:$('tc'),a
  $('trec').onclick=()=>recCanvas($('tc'),$('trec'),'3d-animation');
 }catch(e){$('three').innerHTML='<div class="card empty">3D is not supported on this phone.</div>'}
 function apply3D(j){if(!mat)throw new ApiErr('3D is not supported on this phone.');if(['k','i','b','t'].includes(j.shape)){$('ts').value=j.shape;mk()}if(/^#[0-9a-f]{6}$/i.test(j.color||'')){$('tcol').value=j.color;mat.color.set(j.color)}if(typeof j.wireframe==='boolean'){$('tw').value=j.wireframe?'1':'0';mat.wireframe=j.wireframe}if(+j.speed>=0&&+j.speed<=3&&j.speed!==undefined&&j.speed!==null)$('tsp').value=+j.speed;status('3D updated')}
-async function do3D(p,j){if(!j||!('shape' in j)){status('Reading your shape…');j=await askJSON('Map this 3D request to settings. Shapes: k torus knot, i icosahedron or sphere-like, b cube or box, t torus or ring/donut. Request: '+p+'\nReturn ONLY JSON: {"shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean,"speed":number 0-3}',{model:FAST,max:200})}apply3D(j)}
+async function do3D(p,j){if(!j||!('shape' in j)){status('Reading your shape…');j=await askJSON('Map this 3D request to settings. Shapes: k torus knot, i icosahedron or sphere-like, b cube or box, t torus or ring/donut. Request: '+p+'\nReturn ONLY JSON: {"shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean,"speed":number 0-3}',{kind:'helper',max:200})}apply3D(j)}
 
 /* ROUTER + RUN */
 function setSel(id,v,ok){if(ok.includes(String(v)))$(id).value=String(v)}
-async function route(p){const j=await askJSON('Pick the tool for this request in a creator app. Tools: chat (questions, advice, ideas, writing captions or scripts as text), image (make a picture, poster, thumbnail, logo or illustration), motion (animated motion-graphics or explainer video with on-screen text), video (AI video storyboard, reel or ad plan with scenes and narration), voice (read given text aloud), three (3D shape animation). Request: """'+p+'"""\nReturn ONLY JSON: {"tool":"chat|image|motion|video|voice|three","input":string (the core subject, or the exact text to speak),"length":10|30|60,"language":"Malayalam|English|Hindi","aspect":"square|portrait|landscape","shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean}',{model:FAST,max:400});
+async function route(p){const j=await askJSON('Pick the tool for this request in a creator app. Tools: chat (questions, advice, ideas, writing captions or scripts as text), image (make a picture, poster, thumbnail, logo or illustration), motion (animated motion-graphics or explainer video with on-screen text), video (AI video storyboard, reel or ad plan with scenes and narration), voice (read given text aloud), three (3D shape animation). Request: """'+p+'"""\nReturn ONLY JSON: {"tool":"chat|image|motion|video|voice|three","input":string (the core subject, or the exact text to speak),"length":10|30|60,"language":"Malayalam|English|Hindi","aspect":"square|portrait|landscape","shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean}',{kind:'route',max:400});
  if(!RUN[j.tool])j.tool='chat';return j}
 const RUN={chat:p=>doChat(p),image:p=>doImage(p),motion:p=>doMotion(p),video:p=>doVideo(p),voice:p=>speak(p),three:(p,j)=>do3D(p,j)};
 let busy=false;
 function setBusy(b){busy=b;$('arun').disabled=b;$('arun').innerHTML=b?'<span class="spin"></span>':'▶ Run'}
 async function run(){if(busy)return;const p=$('ap').value.trim();if(!p){$('ap').focus();toast('Type a prompt first');return}
- if(!LS.get('ss_key')&&!(cur==='voice')){openSettings('Add your Anthropic API key to start.');status('Add your API key in Settings (⚙).',true);return}
+ if(!me){showAuth();return}
  setBusy(true);status('');
  try{let t=cur,j=null,inp=p;
   if(t==='auto'){status('Choosing the right tool…');j=await route(p);t=j.tool;if(j.input&&t!=='chat')inp=String(j.input);
    setSel('mL',j.length,['10','30','60']);setSel('vn',j.length,['10','30','60']);setSel('mG',j.language,['Malayalam','English','Hindi']);setSel('vl',j.language,['Malayalam','English','Hindi']);setSel('iA',j.aspect,['square','portrait','landscape']);
-   if(t!=='three')j=null;show(t)}
+   if(t!=='three')j=null;if(CFG.app&&CFG.app.tabs&&CFG.app.tabs[t]===false)throw new ApiErr('That tool is turned off right now.');show(t)}
   if(t==='chat'){$('ap').value='';autosize()}
   await RUN[t](inp,j)}
  catch(e){status(errMsg(e),true)}
@@ -320,8 +382,43 @@ async function run(){if(busy)return;const p=$('ap').value.trim();if(!p){$('ap').
 $('arun').onclick=run;
 function autosize(){const a=$('ap');a.style.height='auto';a.style.height=Math.min(a.scrollHeight,130)+'px'}
 $('ap').oninput=autosize;$('ap').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}};
-show('auto');
-if(!LS.get('ss_key'))setTimeout(()=>openSettings('Welcome! Add your Anthropic API key to start.'),400);
+/* ADMIN */
+function btn(t,f){const b=document.createElement('button');b.className='btn sec';b.textContent=t;b.onclick=async()=>{b.disabled=true;try{await f()}finally{b.disabled=false}};return b}
+async function upd(id,v){const {error}=await sb.from('profiles').update(v).eq('id',id);if(error){toast('Failed: '+error.message);return}toast('Updated');loadUsers()}
+function loadAdmin(){if(!prof||prof.role!=='admin')return;
+ const a=CFG.app||{};$('adW').value=a.welcome||'';$('adA').value=a.announcement||'';$('adC').value=a.chat_prompt||'';$('adL').value=JSON.stringify(CFG.limits||{},null,1);
+ const t=a.tabs||{};$('adT').textContent='';TABS.slice(1).forEach(([id,n])=>{const l=document.createElement('label');l.className='tog';const c=document.createElement('input');c.type='checkbox';c.checked=t[id]!==false;c.dataset.t=id;l.append(c,document.createTextNode(n));$('adT').appendChild(l)});
+ loadUsers()}
+async function loadUsers(){const box=$('adUsers');box.textContent='Loading…';
+ const {data,error}=await sb.rpc('admin_users');if(error){box.textContent='Could not load users: '+error.message;return}
+ box.textContent='';const h=document.createElement('p');h.className='note';h.textContent=data.length+' user'+(data.length===1?'':'s');box.appendChild(h);
+ data.forEach(u=>{const r=document.createElement('div');r.className='urow';const b=document.createElement('b');b.textContent=u.email+(u.role==='admin'?' 🛡':'');
+  const m=document.createElement('div');m.className='meta';m.textContent=planLabel(u)+(u.blocked?' · BLOCKED':'')+' · chats today '+u.chats_today+' · motion '+u.motion_month+' · video '+u.video_month+' · joined '+new Date(u.created_at).toLocaleDateString();
+  r.append(b,m);
+  if(u.role!=='admin'){
+   const sel=document.createElement('select');['free','lite','pro','ultra'].forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=PLAN_NAMES[p];sel.appendChild(o)});sel.value=u.plan;
+   const dur=document.createElement('select');[['30','1 month'],['365','1 year']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;dur.appendChild(o)});
+   const w=document.createElement('div');w.append(sel,dur);
+   r.append(w,
+    btn('Set plan',()=>upd(u.id,sel.value==='free'?{plan:'free',plan_ends_at:null}:{plan:sel.value,plan_ends_at:new Date(Date.now()+(+dur.value)*864e5).toISOString()})),
+    btn('+30 days trial',()=>{const base=trialActive(u)?new Date(u.trial_ends_at):new Date();return upd(u.id,{trial_ends_at:new Date(base.getTime()+30*864e5).toISOString()})}),
+    btn('End trial',()=>upd(u.id,{trial_ends_at:new Date().toISOString()})),
+    btn(u.blocked?'Unblock':'Block',()=>upd(u.id,{blocked:!u.blocked})))}
+  box.appendChild(r)})}
+$('adRef').onclick=loadUsers;
+$('adSave').onclick=async()=>{let lim;try{lim=JSON.parse($('adL').value)}catch(e){toast('Plan limits has a typing mistake');return}
+ const tabs={};$('adT').querySelectorAll('input').forEach(c=>tabs[c.dataset.t]=c.checked);
+ const app={welcome:$('adW').value.trim(),announcement:$('adA').value.trim(),chat_prompt:$('adC').value.trim(),tabs};
+ const now=new Date().toISOString();
+ const {error}=await sb.from('app_config').upsert([{key:'app',value:app,updated_at:now},{key:'limits',value:lim,updated_at:now}]);
+ if(error){toast('Save failed: '+error.message);return}CFG.app=app;CFG.limits=lim;applyCfg();toast('Settings saved')};
+
+/* START */
+buildNav();
+(async()=>{if(!sb){showAuth('No internet connection. Close and reopen the app.');return}
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(s&&s.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))enter(s.user);if(ev==='SIGNED_OUT')showAuth()},0)});
+ try{const {data}=await sb.auth.getSession();if(data&&data.session)enter(data.session.user);else showAuth()}catch(e){showAuth()}})();
+
 </script>
 </body>
 </html>
