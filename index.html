@@ -110,7 +110,7 @@ audio{width:100%;margin-top:8px}
 <h3>AI image</h3><p class="note" style="margin-top:0">Describe the picture below and tap Run.</p>
 <div class="row"><div><label>Style</label><select id="iS"><option>None</option><option>Realistic photo</option><option>Cinematic</option><option>Anime</option><option>3D render</option><option>Poster design</option><option>Watercolor</option><option>Kerala traditional art</option></select></div>
 <div><label>Size</label><select id="iA"><option value="square">Square 1:1</option><option value="portrait" selected>Portrait 2:3</option><option value="landscape">Landscape 3:2</option></select></div></div>
-<label style="display:flex;align-items:center;color:var(--fg);font-size:14px;margin-top:12px"><input type="checkbox" id="iE" checked>Improve my prompt with Claude</label>
+<label style="display:flex;align-items:center;color:var(--fg);font-size:14px;margin-top:12px"><input type="checkbox" id="iE">Improve my prompt with Claude</label>
 </div><div id="imgs"></div></section>
 
 <section id="motion"><div class="card">
@@ -152,6 +152,7 @@ audio{width:100%;margin-top:8px}
 <div class="card"><h3>⚙ App settings</h3>
 <label>Welcome text</label><input id="adW">
 <label>Announcement banner (empty = hidden)</label><input id="adA">
+<label>AI engine</label><select id="adAI"><option value="free">Free (Pollinations, no key)</option><option value="claude">Claude (server, needs ANTHROPIC_API_KEY secret)</option></select>
 <label>Chatbot personality (system prompt)</label><textarea id="adC" rows="4"></textarea>
 <label>Tabs on / off</label><div id="adT"></div>
 <label>Plan limits (chats per day, motion/video per month)</label><textarea id="adL" rows="9" style="font-family:monospace;font-size:12px"></textarea>
@@ -237,8 +238,16 @@ function applyCfg(){const a=CFG.app||{};$('welcome').textContent=a.welcome||'Wha
  $('badge').textContent=planLabel(prof);buildNav()}
 
 /* SERVER AI */
+async function polli(messages,system){const body={model:'openai',messages:(system?[{role:'system',content:system}]:[]).concat(messages)};
+ for(let at=0;at<3;at++){let r;try{r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})}catch(e){throw new ApiErr('No internet connection. Check and try again.')}
+  if(r.ok){const d=await r.json().catch(()=>null);const t=d&&d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content;if(t)return t;throw new ApiErr('Free AI gave an empty answer. Tap Run again.')}
+  let m='';try{const e=await r.json();m=(e.error&&e.error.message)||e.message||''}catch(e){}
+  if((r.status===402||r.status===429)&&at<2){const w=+((m.match(/after (\d+)\s*s/i)||[])[1]||45);for(let k=Math.min(Math.max(w,3),60);k>0;k--){status('Free AI limit: retrying in '+k+'s…');await new Promise(z=>setTimeout(z,1000))}status('Retrying…');continue}
+  throw new ApiErr(r.status>=500?'Free AI is down right now. Try again later.':'Free AI error '+r.status+'. Try again.')}
+ throw new ApiErr('Free AI is busy. Try again in a minute.')}
 async function ai(kind,messages,max){
  if(!sb||!me)throw new ApiErr('Please log in first.');
+ if(((CFG.app&&CFG.app.ai)||'free')!=='claude')return polli(messages,kind==='chat'?((CFG.app&&CFG.app.chat_prompt)||'You are Sahal Studio, a friendly creative assistant. Reply in the user\'s language. Be concise.'):'');
  let res;try{res=await sb.functions.invoke('ai',{body:{kind,messages,max_tokens:max}})}catch(e){throw new ApiErr('No internet connection. Check and try again.')}
  const {data,error}=res;
  if(error){let m='';try{const b=await error.context.json();m=b&&b.error}catch(e){}if(!m&&/fetch|network|Failed to send/i.test(String(error.message)))m='No internet connection. Check and try again.';throw new ApiErr(m||'Server error. Try again.')}
@@ -359,12 +368,25 @@ try{if(!window.THREE)throw 0;const ren=new THREE.WebGLRenderer({canvas:$('tc'),a
  $('trec').onclick=()=>recCanvas($('tc'),$('trec'),'3d-animation');
 }catch(e){$('three').innerHTML='<div class="card empty">3D is not supported on this phone.</div>'}
 function apply3D(j){if(!mat)throw new ApiErr('3D is not supported on this phone.');if(['k','i','b','t'].includes(j.shape)){$('ts').value=j.shape;mk()}if(/^#[0-9a-f]{6}$/i.test(j.color||'')){$('tcol').value=j.color;mat.color.set(j.color)}if(typeof j.wireframe==='boolean'){$('tw').value=j.wireframe?'1':'0';mat.wireframe=j.wireframe}if(+j.speed>=0&&+j.speed<=3&&j.speed!==undefined&&j.speed!==null)$('tsp').value=+j.speed;status('3D updated')}
-async function do3D(p,j){if(!j||!('shape' in j)){status('Reading your shape…');j=await askJSON('Map this 3D request to settings. Shapes: k torus knot, i icosahedron or sphere-like, b cube or box, t torus or ring/donut. Request: '+p+'\nReturn ONLY JSON: {"shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean,"speed":number 0-3}',{kind:'helper',max:200})}apply3D(j)}
+const COLORS={red:'#e53935',blue:'#1e88e5',green:'#43a047',yellow:'#fdd835',orange:'#ff6a2b',purple:'#8e24aa',violet:'#8e24aa',pink:'#ec407a',white:'#ffffff',black:'#222222',gold:'#d4af37',silver:'#c0c0c0',cyan:'#00bcd4',teal:'#009688',brown:'#8d6e63',grey:'#9e9e9e',gray:'#9e9e9e'};
+function parse3D(p){const s=p.toLowerCase(),j={};if(/knot/.test(s))j.shape='k';else if(/cube|box/.test(s))j.shape='b';else if(/torus|ring|donut|doughnut/.test(s))j.shape='t';else if(/ico|sphere|ball|gem|crystal/.test(s))j.shape='i';
+ const c=Object.keys(COLORS).find(k=>new RegExp('\\b'+k+'\\b').test(s));if(c)j.color=COLORS[c];const hx=s.match(/#[0-9a-f]{6}/);if(hx)j.color=hx[0];
+ if(/wire/.test(s))j.wireframe=true;else if(/solid/.test(s))j.wireframe=false;if(/slow/.test(s))j.speed=0.4;else if(/fast/.test(s))j.speed=2.2;else if(/stop|still/.test(s))j.speed=0;return j}
+async function do3D(p,j){j=Object.assign(parse3D(p),j&&'shape' in j?{}:{});apply3D(j)}
 
 /* ROUTER + RUN */
 function setSel(id,v,ok){if(ok.includes(String(v)))$(id).value=String(v)}
-async function route(p){const j=await askJSON('Pick the tool for this request in a creator app. Tools: chat (questions, advice, ideas, writing captions or scripts as text), image (make a picture, poster, thumbnail, logo or illustration), motion (animated motion-graphics or explainer video with on-screen text), video (AI video storyboard, reel or ad plan with scenes and narration), voice (read given text aloud), three (3D shape animation). Request: """'+p+'"""\nReturn ONLY JSON: {"tool":"chat|image|motion|video|voice|three","input":string (the core subject, or the exact text to speak),"length":10|30|60,"language":"Malayalam|English|Hindi","aspect":"square|portrait|landscape","shape":"k|i|b|t","color":"#rrggbb","wireframe":boolean}',{kind:'route',max:400});
- if(!RUN[j.tool])j.tool='chat';return j}
+async function route(p){const s=p.toLowerCase(),j={tool:'chat'};
+ if(/^\s*(say|speak|read( this)?( aloud)?|parayu|parayuka)\b|ithu parayu/.test(s)){j.tool='voice';j.input=p.replace(/^\s*(say|speak|read( this)?( aloud)?|parayu|parayuka)\s*:?\s*/i,'').trim()||p}
+ else if(/\b(poster|image|picture|photo|logo|thumbnail|illustration|drawing|wallpaper|banner|flyer|art)\b/.test(s))j.tool='image';
+ else if(/\b(storyboard|reel|ad script|scenes?|shots?)\b/.test(s))j.tool='video';
+ else if(/\b(motion|animated|animation|explainer|video)\b/.test(s))j.tool='motion';
+ else if(/\b(3d|cube|torus|sphere|icosahedron|wireframe|knot|donut)\b/.test(s))j.tool='three';
+ const m=s.match(/(\d+)\s*(sec|second|s\b)/),mi=/\b(1|one)\s*min/.test(s);if(mi)j.length=60;else if(m){const n=+m[1];j.length=n<=15?10:n<=45?30:60}
+ if(/malayalam/.test(s))j.language='Malayalam';else if(/hindi/.test(s))j.language='Hindi';else if(/english/.test(s))j.language='English';
+ if(/portrait|story|vertical|9:16/.test(s))j.aspect='portrait';else if(/landscape|horizontal|16:9|youtube thumbnail/.test(s))j.aspect='landscape';else if(/square|1:1/.test(s))j.aspect='square';
+ if(j.tool==='three')Object.assign(j,parse3D(p));
+ return j}
 const RUN={chat:p=>doChat(p),image:p=>doImage(p),motion:p=>doMotion(p),video:p=>doVideo(p),voice:p=>speak(p),three:(p,j)=>do3D(p,j)};
 let busy=false;
 function setBusy(b){busy=b;$('arun').disabled=b;$('arun').innerHTML=b?'<span class="spin"></span>':'▶ Run'}
@@ -386,7 +408,7 @@ $('ap').oninput=autosize;$('ap').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e
 function btn(t,f){const b=document.createElement('button');b.className='btn sec';b.textContent=t;b.onclick=async()=>{b.disabled=true;try{await f()}finally{b.disabled=false}};return b}
 async function upd(id,v){const {error}=await sb.from('profiles').update(v).eq('id',id);if(error){toast('Failed: '+error.message);return}toast('Updated');loadUsers()}
 function loadAdmin(){if(!prof||prof.role!=='admin')return;
- const a=CFG.app||{};$('adW').value=a.welcome||'';$('adA').value=a.announcement||'';$('adC').value=a.chat_prompt||'';$('adL').value=JSON.stringify(CFG.limits||{},null,1);
+ const a=CFG.app||{};$('adW').value=a.welcome||'';$('adA').value=a.announcement||'';$('adC').value=a.chat_prompt||'';$('adAI').value=a.ai||'free';$('adL').value=JSON.stringify(CFG.limits||{},null,1);
  const t=a.tabs||{};$('adT').textContent='';TABS.slice(1).forEach(([id,n])=>{const l=document.createElement('label');l.className='tog';const c=document.createElement('input');c.type='checkbox';c.checked=t[id]!==false;c.dataset.t=id;l.append(c,document.createTextNode(n));$('adT').appendChild(l)});
  loadUsers()}
 async function loadUsers(){const box=$('adUsers');box.textContent='Loading…';
@@ -408,7 +430,7 @@ async function loadUsers(){const box=$('adUsers');box.textContent='Loading…';
 $('adRef').onclick=loadUsers;
 $('adSave').onclick=async()=>{let lim;try{lim=JSON.parse($('adL').value)}catch(e){toast('Plan limits has a typing mistake');return}
  const tabs={};$('adT').querySelectorAll('input').forEach(c=>tabs[c.dataset.t]=c.checked);
- const app={welcome:$('adW').value.trim(),announcement:$('adA').value.trim(),chat_prompt:$('adC').value.trim(),tabs};
+ const app={welcome:$('adW').value.trim(),announcement:$('adA').value.trim(),chat_prompt:$('adC').value.trim(),ai:$('adAI').value,tabs};
  const now=new Date().toISOString();
  const {error}=await sb.from('app_config').upsert([{key:'app',value:app,updated_at:now},{key:'limits',value:lim,updated_at:now}]);
  if(error){toast('Save failed: '+error.message);return}CFG.app=app;CFG.limits=lim;applyCfg();toast('Settings saved')};
