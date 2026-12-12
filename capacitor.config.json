@@ -1,1 +1,5 @@
-{"appId": "com.sahal.studio", "appName": "Sahal Studio", "webDir": "www"}
+{
+  "appId": "com.metabysahal.studio",
+  "appName": "Sahal Studio",
+  "webDir": "www"
+}
