@@ -130,6 +130,28 @@ audio{width:100%;margin-top:8px}
 <p class="note">Type your video idea below and tap Run. Real AI footage needs a video API (Runway, Veo) through a backend later.</p></div>
 <div id="vout"></div><button class="btn sec" id="vcopy" style="display:none">Copy storyboard</button><button class="btn sec" id="vdl" style="display:none">⬇ Download</button></section>
 
+<section id="anim"><div class="card"><h3>🖼 Image to animation video</h3>
+<p class="note" style="margin-top:0">Pick 1–6 photos and a style. Type a title below and tap Run, then Record to download the video.</p>
+<input type="file" id="anF" accept="image/*" multiple>
+<canvas id="anC" width="540" height="960" style="max-width:300px;margin:12px auto 0;aspect-ratio:9/16"></canvas>
+<div class="row"><div><label>Motion</label><select id="anM"><option value="kb">Ken Burns (zoom + pan)</option><option value="zin">Slow zoom in</option><option value="zout">Slow zoom out</option><option value="pan">Pan sideways</option><option value="float">Parallax float</option><option value="beat">Beat pulse</option></select></div>
+<div><label>Effect</label><select id="anE"><option value="none">None</option><option value="spark">Sparkles</option><option value="leak">Light leak</option><option value="grain">Film grain</option><option value="snow">Snow</option><option value="petals">Flower petals</option><option value="glitch">Glitch</option></select></div></div>
+<div class="row"><div><label>Size</label><select id="anS"><option value="9:16">9:16 Reel</option><option value="1:1">1:1 Post</option><option value="16:9">16:9 YouTube</option></select></div>
+<div><label>Length</label><select id="anD"><option value="6">6 seconds</option><option value="10" selected>10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option></select></div></div>
+<label>Subtitle (optional)</label><input id="anSub" placeholder="e.g. Onam offer · 20% off">
+<button class="btn" id="anRec">● Record video</button>
+<p class="note">Made on your phone, free. Photos get camera motion, effects and text. Making people in a photo move like real AI video needs a paid video API.</p></div>
+<div id="aout"></div></section>
+
+<section id="ref"><div class="card"><h3>🎞 Reference video</h3>
+<p class="note" style="margin-top:0">Pick a reference video. Sahal Studio reads its colours, pace and length on your phone, then makes a new motion video in that style about your topic. Type the topic below and tap Run.</p>
+<input type="file" id="rfF" accept="video/*">
+<video id="rfV" playsinline muted controls style="width:100%;max-height:300px;border-radius:12px;margin-top:10px;display:none;background:#000"></video>
+<div id="rfInfo" class="note"></div><div id="rfFrames" style="display:flex;gap:6px;overflow-x:auto;margin-top:8px"></div>
+<div class="row"><div><label>On-screen language</label><select id="rfL"><option>Malayalam</option><option selected>English</option><option>Hindi</option></select></div>
+<div><label>Background</label><select id="rfB"><option value="frames">Reference frames</option><option value="colors">Reference colours only</option></select></div></div>
+<p class="note">The new video opens in the Motion tab, where you can Record and download it.</p></div></section>
+
 <section id="voice">
 <div class="card"><h3>1. Record your voice sample</h3>
 <p class="note" style="margin-top:0">Up to 10 minutes of clean speech. Samples stay on this phone.</p>
@@ -139,7 +161,8 @@ audio{width:100%;margin-top:8px}
 <p class="note" style="margin-top:0">Type the text below and tap Run to hear it.</p>
 <label>Voice</label><select id="vsel"></select>
 <div class="row"><div><label>Pitch</label><input type="range" id="vp" min="0.5" max="2" step="0.1" value="1"></div><div><label>Speed</label><input type="range" id="vr" min="0.5" max="2" step="0.1" value="1"></div></div>
-<p class="note">Uses your phone's built-in voices (playback only, it can't be saved as a file). Your recorded samples above can be downloaded. Real voice cloning needs a service like ElevenLabs.</p></div></section>
+<p class="note">Uses your phone's built-in voices (playback only, it can't be saved as a file). Your recorded samples above can be downloaded. Real voice cloning needs a service like ElevenLabs.</p></div>
+<div class="card"><h3>🧬 Voice cloning</h3><p class="note" style="margin-top:0">Coming soon. Speaking in your own cloned voice needs a paid voice service (like ElevenLabs). Record clean samples above now: they will be ready to use when it is added.</p></div></section>
 
 <section id="three"><div class="card">
 <canvas id="tc" width="600" height="600"></canvas>
@@ -187,8 +210,8 @@ class ApiErr extends Error{}
 const errMsg=e=>e instanceof ApiErr?e.message:'Something went wrong. Try again.';
 
 /* TABS */
-const TABS=[['auto','✨ Auto'],['chat','💬 Chat'],['image','🖼 Image'],['motion','🎬 Motion'],['video','📽 AI Video'],['voice','🎙 Voice'],['three','🧊 3D']];
-const PH={auto:'Ask or create anything…',chat:'Message…',image:'Describe your image…',motion:'Your video idea…',video:'Reel or ad idea…',voice:'Text to speak…',three:'e.g. blue wireframe cube',admin:''};
+const TABS=[['auto','✨ Auto'],['chat','💬 Chat'],['image','🖼 Image'],['motion','🎬 Motion'],['video','📽 AI Video'],['anim','🖼 Animate'],['ref','🎞 Reference'],['voice','🎙 Voice'],['three','🧊 3D']];
+const PH={auto:'Ask or create anything…',chat:'Message…',image:'Describe your image…',motion:'Your video idea…',video:'Reel or ad idea…',voice:'Text to speak…',anim:'Title for your video…',ref:'Topic for the new video…',three:'e.g. blue wireframe cube',admin:''};
 let cur='auto';
 function buildNav(){const t=(CFG.app&&CFG.app.tabs)||{};$('nav').textContent='';const list=TABS.filter(([id])=>id==='auto'||t[id]!==false);if(prof&&prof.role==='admin')list.push(['admin','🛡 Admin']);list.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.t=id;b.onclick=()=>show(id);$('nav').appendChild(b)});if(!list.some(x=>x[0]===cur))cur='auto';show(cur)}
 function show(id){cur=id;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t===id;b.classList.toggle('on',on);if(on&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})});$('ap').placeholder=PH[id]||'';$('composer').style.display=id==='admin'?'none':'';if(id==='chat')scrollEnd();if(id==='admin')loadAdmin()}
@@ -330,7 +353,7 @@ function drawText(now){const t=((now-t0)/1000)%5,txt=$('mt').value||' ',st=$('ms
   else{const tw=x.measureText(w).width,cw=tw/w.length;[...w].forEach((c,k)=>x.fillText(c,W/2-tw/2+cw*(k+.5),y+Math.sin(t*4+k)*18))}
   x.restore()})}
 function drawScenes(now){const tot=scenes.reduce((a,s)=>a+s.seconds,0),T=((now-t0)/1000)%tot;let t=T,i=0;while(i<scenes.length-1&&t>=scenes[i].seconds){t-=scenes[i].seconds;i++}const s=scenes[i];
- const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,s.bg);g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,s.bg);g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,W,H);if(s.img){drawCover(x,s.img,W,H,1.04+0.08*t/s.seconds,0,0);x.fillStyle='rgba(0,0,0,.5)';x.fillRect(0,0,W,H)}
  x.globalAlpha=.22;x.fillStyle=s.accent;for(let k=0;k<5;k++){const a=t*.5+k*1.7;x.beginPath();x.arc(W/2+Math.cos(a)*(150+k*30),H/2+Math.sin(a*1.2)*(300-k*20),40+k*25,0,7);x.fill()}x.globalAlpha=1;
  x.textAlign='center';x.textBaseline='middle';
  const ep=ease(t/.6);x.font=Math.max(1,150*ep)+'px sans-serif';x.fillStyle='#fff';x.fillText(s.emoji,W/2,H*.24+(1-ep)*60);
@@ -380,9 +403,9 @@ async function speak(t){const sel=$('vsel').value,rate=+$('vr').value,pitch=+$('
 let mr=null,chunks=[],n=0,tm=null,el=0;const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 $('rbtn').onclick=async()=>{
  if(mr&&mr.state==='recording'){mr.stop();return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(st);chunks=[];
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});mr=new MediaRecorder(st);chunks=[];
   mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=()=>{clearInterval(tm);st.getTracks().forEach(t=>t.stop());const type=mr.mimeType||'audio/webm',b=new Blob(chunks,{type});n++;const d=document.createElement('div');d.innerHTML='<label></label><audio controls></audio><div class="act"></div>';d.querySelector('label').textContent='Sample '+n+' · '+fmt(el);d.querySelector('audio').src=URL.createObjectURL(b);dlButtons(d.querySelector('.act'),b,'voice-sample-'+n+'-'+Date.now()+(type.includes('mp4')?'.m4a':'.webm'));$('samples').appendChild(d);$('rbtn').textContent='● Record';$('rstat').textContent=' Saved'};
+  mr.onstop=()=>{clearInterval(tm);st.getTracks().forEach(t=>t.stop());const type=mr.mimeType||'audio/webm',b=new Blob(chunks,{type});n++;const d=document.createElement('div');d.innerHTML='<label></label><audio controls></audio><div class="act"></div>';d.querySelector('label').textContent='Sample '+n+' · '+fmt(el);d.querySelector('audio').src=URL.createObjectURL(b);dlButtons(d.querySelector('.act'),b,'voice-sample-'+n+'-'+Date.now()+(type.includes('mp4')?'.m4a':'.webm'));addFx(d,b,n);$('samples').appendChild(d);$('rbtn').textContent='● Record';$('rstat').textContent=' Saved'};
   mr.start(1000);el=0;$('rbtn').textContent='■ Stop';$('rstat').textContent=' 0:00 / 10:00';tm=setInterval(()=>{el++;$('rstat').textContent=' '+fmt(el)+' / 10:00';if(el>=600&&mr.state==='recording')mr.stop()},1000)}
  catch(e){$('rstat').textContent=' Allow microphone permission for Sahal Studio in phone Settings.'}};
 
@@ -404,10 +427,102 @@ function parse3D(p){const s=p.toLowerCase(),j={};if(/knot/.test(s))j.shape='k';e
  if(/wire/.test(s))j.wireframe=true;else if(/solid/.test(s))j.wireframe=false;if(/slow/.test(s))j.speed=0.4;else if(/fast/.test(s))j.speed=2.2;else if(/stop|still/.test(s))j.speed=0;return j}
 async function do3D(p,j){j=Object.assign(parse3D(p),j&&'shape' in j?{}:{});apply3D(j)}
 
+
+/* VOICE CLEAN + EFFECTS */
+function wavBlob(d,sr){const n=d.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++){const q=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,q<0?q*0x8000:q*0x7fff,true)}return new Blob([buf],{type:'audio/wav'})}
+async function processAudio(blob,fx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC||!window.OfflineAudioContext)throw new ApiErr('Audio tools are not supported on this phone.');
+ const ac=new AC();let buf;try{buf=await ac.decodeAudioData(await blob.arrayBuffer())}finally{try{ac.close()}catch(e){}}
+ const ch=buf.getChannelData(0),sr=buf.sampleRate,th=0.02;let a=0,b=ch.length-1;while(a<b&&Math.abs(ch[a])<th)a++;while(b>a&&Math.abs(ch[b])<th)b--;a=Math.max(0,a-(sr*0.15|0));b=Math.min(ch.length-1,b+(sr*0.25|0));
+ const len=Math.max(1,b-a+1),rate={deep:0.85,chip:1.3}[fx]||1,extra=fx==='echo'?sr:0,oc=new OfflineAudioContext(1,Math.ceil(len/rate)+extra,sr),src=oc.createBufferSource(),b2=oc.createBuffer(1,len,sr);
+ b2.getChannelData(0).set(ch.subarray(a,b+1));src.buffer=b2;src.playbackRate.value=rate;let node=src;
+ const hp=oc.createBiquadFilter();hp.type='highpass';hp.frequency.value=85;node.connect(hp);node=hp;
+ if(fx==='radio'){const bp=oc.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=0.8;node.connect(bp);node=bp}
+ const comp=oc.createDynamicsCompressor();comp.threshold.value=-24;comp.ratio.value=3;node.connect(comp);node=comp;
+ if(fx==='echo'){const dl=oc.createDelay(1),fb=oc.createGain();dl.delayTime.value=0.28;fb.gain.value=0.35;node.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(oc.destination)}
+ node.connect(oc.destination);src.start();const out=await oc.startRendering(),d=out.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));const gn=pk>0?0.95/pk:1;for(let i=0;i<d.length;i++)d[i]*=gn;return wavBlob(d,sr)}
+function addFx(box,blob,n){const row=document.createElement('div');row.className='row';row.style.alignItems='flex-end';const sel=document.createElement('select');[['clean','✨ Clean (trim + noise cut)'],['deep','Deep voice'],['chip','Chipmunk'],['radio','Radio'],['echo','Echo']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)});
+ const go=document.createElement('button');go.className='btn sec';go.textContent='Make WAV';go.style.flex='none';const res=document.createElement('div');row.append(sel,go);box.append(row,res);
+ go.onclick=async()=>{go.disabled=true;go.textContent='Working…';try{const w=await processAudio(blob,sel.value);res.textContent='';const au=document.createElement('audio');au.controls=true;au.src=URL.createObjectURL(w);const act=document.createElement('div');res.append(au,act);dlButtons(act,w,'voice-'+n+'-'+sel.value+'-'+Date.now()+'.wav')}catch(e){toast(errMsg(e))}go.disabled=false;go.textContent='Make WAV'}}
+
+/* SHARED DRAW */
+function drawCover(g,img,W,H,s,ox,oy){const iw=img.naturalWidth||img.videoWidth||img.width,ih=img.naturalHeight||img.videoHeight||img.height;if(!iw||!ih)return;const k=Math.max(W/iw,H/ih)*(s||1),dw=iw*k,dh=ih*k;g.drawImage(img,(W-dw)/2+(ox||0)*W,(H-dh)/2+(oy||0)*H,dw,dh)}
+const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v)};
+
+/* IMAGE ANIMATION */
+let anImgs=[],anTitle='',anT0=performance.now();
+$('anF').onchange=async()=>{const fs=[...$('anF').files].slice(0,6);if(!fs.length)return;
+ try{anImgs=await Promise.all(fs.map(f=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)})));anT0=performance.now();status(anImgs.length+' photo'+(anImgs.length>1?'s':'')+' ready. Type a title and tap Run, or tap Record.')}
+ catch(e){status('Could not open one of the photos.',true)}};
+$('anS').onchange=()=>{const c=$('anC'),[w,h]={'9:16':[540,960],'1:1':[720,720],'16:9':[960,540]}[$('anS').value];c.width=w;c.height=h;c.style.aspectRatio=w+'/'+h;c.style.maxWidth=w>h?'100%':(w===h?'360px':'300px');anT0=performance.now()};
+['anM','anE','anD'].forEach(id=>$(id).addEventListener('change',()=>{anT0=performance.now()}));
+function anMotion(g,img,W,H,p,idx){const m=$('anM').value,d=idx%2?1:-1;let s=1,ox=0,oy=0;
+ if(m==='kb'){s=1.06+0.16*p;ox=d*0.05*(p-.5);oy=-0.03*(p-.5)}else if(m==='zin')s=1+0.25*p;else if(m==='zout')s=1.25-0.25*p;
+ else if(m==='pan'){s=1.25;ox=d*0.16*(p-.5)}else if(m==='float'){s=1.12;ox=0.03*Math.sin(p*6.283);oy=0.03*Math.cos(p*6.283)}else if(m==='beat')s=1.06+0.05*Math.abs(Math.sin(p*Math.PI*6));
+ drawCover(g,img,W,H,s,ox,oy)}
+function anEffect(g,W,H,t,c){const e=$('anE').value;if(e==='none')return;g.save();
+ if(e==='spark'){for(let i=0;i<40;i++){const a=Math.max(0,Math.sin(t*3+i*1.7));g.globalAlpha=a*0.9;g.fillStyle='#fff8d0';const x=rnd(i,1)*W,y=rnd(i,2)*H,r=1.5+rnd(i,3)*3;g.beginPath();g.moveTo(x,y-r*3);g.lineTo(x+r,y);g.lineTo(x,y+r*3);g.lineTo(x-r,y);g.fill()}}
+ else if(e==='leak'){const x=W*(0.5+0.6*Math.sin(t*0.6)),gr=g.createRadialGradient(x,H*0.3,10,x,H*0.3,Math.max(W,H)*0.7);gr.addColorStop(0,'rgba(255,150,60,.55)');gr.addColorStop(0.5,'rgba(255,60,90,.18)');gr.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='screen';g.fillStyle=gr;g.fillRect(0,0,W,H)}
+ else if(e==='grain'){g.globalAlpha=0.08;for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'#fff':'#000';g.fillRect(Math.random()*W,Math.random()*H,2,2)}g.globalAlpha=0.25;g.fillStyle='#000';if(Math.random()<.04)g.fillRect(Math.random()*W,0,1.5,H)}
+ else if(e==='snow'){g.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<90;i++){const sp=30+rnd(i,4)*60,x=(rnd(i,5)*W+Math.sin(t+i)*14+W)%W,y=(rnd(i,6)*H+t*sp)%H,r=1+rnd(i,7)*3;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}}
+ else if(e==='petals'){for(let i=0;i<26;i++){const sp=40+rnd(i,8)*50,x=(rnd(i,9)*W+Math.sin(t*1.3+i)*30+W)%W,y=(rnd(i,10)*H+t*sp)%H;g.save();g.translate(x,y);g.rotate(t*1.5+i);g.fillStyle=i%3?'rgba(255,140,170,.85)':'rgba(255,200,80,.9)';g.beginPath();g.ellipse(0,0,8,4,0,0,6.283);g.fill();g.restore()}}
+ else if(e==='glitch'){if((t*10|0)%9===0){for(let k=0;k<5;k++){const y=Math.random()*H,h=8+Math.random()*40,dx=(Math.random()-.5)*60;g.drawImage(c,0,y,W,h,dx,y,W,h)}g.globalCompositeOperation='screen';g.fillStyle='rgba(255,0,80,.12)';g.fillRect(4,0,W,H);g.fillStyle='rgba(0,200,255,.12)';g.fillRect(-4,0,W,H)}}
+ g.restore()}
+function anText(g,W,H,t){const title=anTitle,sub=$('anSub').value.trim();if(!title&&!sub)return;
+ const gr=g.createLinearGradient(0,H*0.55,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.75)');g.fillStyle=gr;g.fillRect(0,H*0.55,W,H*0.45);
+ g.textAlign='center';g.textBaseline='middle';const fs=Math.round(Math.min(W,H)*0.085);g.font='900 '+fs+'px system-ui,sans-serif';const ls=wrapW(g,title,W*0.86);
+ const p=ease((t-0.3)/0.7),base=H*0.78-(ls.length-1)*fs*0.6;ls.forEach((ln,i)=>{g.save();g.globalAlpha=p;g.translate(W/2,base+i*fs*1.15+(1-p)*30);g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=12;g.fillText(ln,0,0);g.restore()});
+ if(sub){const sp=ease((t-0.9)/0.6);g.globalAlpha=sp;g.font='600 '+Math.round(fs*0.45)+'px system-ui,sans-serif';g.fillStyle='#ffb347';g.fillText(sub,W/2,base+ls.length*fs*1.15+fs*0.2);g.globalAlpha=1}}
+function wrapW(g,txt,maxW){const ws=String(txt||'').split(' ').filter(Boolean),ls=[];let l='';ws.forEach(w=>{const tt=l?l+' '+w:w;if(g.measureText(tt).width>maxW&&l){ls.push(l);l=w}else l=tt});if(l)ls.push(l);return ls.slice(0,3)}
+(function anLoop(now){if(cur==='anim'){try{const c=$('anC'),g=c.getContext('2d'),W=c.width,H=c.height,D=+$('anD').value,t=((now-anT0)/1000)%D;
+ g.fillStyle='#0b0b0c';g.fillRect(0,0,W,H);
+ if(!anImgs.length){g.fillStyle='#9a958e';g.textAlign='center';g.font='600 26px system-ui,sans-serif';g.fillText('Pick photos above',W/2,H/2)}
+ else{const n=anImgs.length,seg=D/n,i=Math.min(n-1,Math.floor(t/seg)),lt=t-i*seg,p=lt/seg,fade=n>1?Math.min(1,lt/0.6):1;
+  if(fade<1)anMotion(g,anImgs[(i-1+n)%n],W,H,1,i-1);g.globalAlpha=fade;anMotion(g,anImgs[i],W,H,p,i);g.globalAlpha=1;
+  anEffect(g,W,H,t,c);anText(g,W,H,t)}}catch(e){}}requestAnimationFrame(anLoop)})(performance.now());
+$('anRec').onclick=()=>{if(!anImgs.length){toast('Pick photos first');return}anT0=performance.now();recCanvas($('anC'),$('anRec'),'image-animation',+$('anD').value*1000,'aout')};
+async function doAnim(p){if(!anImgs.length)throw new ApiErr('Pick 1–6 photos first (Choose files above).');anTitle=p;anT0=performance.now();status('Animation ready. Tap ● Record video to save it.')}
+
+/* REFERENCE VIDEO */
+let REF=null;
+function seekTo(v,t){return new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('seek')),8000);v.onseeked=()=>{clearTimeout(to);res()};v.currentTime=t})}
+function topColors(cols,n){const m=new Map();cols.forEach(([r,g,b])=>{const k=(r>>5)<<6|(g>>5)<<3|(b>>5);const e=m.get(k)||[0,0,0,0];e[0]+=r;e[1]+=g;e[2]+=b;e[3]++;m.set(k,e)});
+ const arr=[...m.values()].sort((a,b)=>b[3]-a[3]).map(e=>[e[0]/e[3],e[1]/e[3],e[2]/e[3]]),out=[];
+ for(const c of arr){if(out.every(o=>Math.abs(o[0]-c[0])+Math.abs(o[1]-c[1])+Math.abs(o[2]-c[2])>90))out.push(c);if(out.length>=n)break}
+ return out.map(c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''))}
+const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const sat=h=>{const [r,g,b]=hexRGB(h),mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx?(mx-mn)/mx:0};
+const lum=h=>{const [r,g,b]=hexRGB(h);return 0.299*r+0.587*g+0.114*b};
+async function analyzeVideo(v){await new Promise((res,rej)=>{if(v.readyState>=1)return res();v.onloadedmetadata=res;v.onerror=()=>rej(new Error('load'))});
+ const dur=isFinite(v.duration)&&v.duration>0?v.duration:10,W=v.videoWidth||360,H=v.videoHeight||640,N=Math.min(24,Math.max(8,Math.round(dur*1.5)));
+ const sc=document.createElement('canvas');sc.width=48;sc.height=Math.max(1,Math.round(48*H/W));const sx=sc.getContext('2d',{willReadFrequently:true});
+ const frames=[],sigs=[],cols=[];let bright=0;const pick=new Set([0,1,2,3,4,5].map(k=>Math.round(k*(N-1)/5)));
+ for(let i=0;i<N;i++){await seekTo(v,Math.min(dur-0.05,dur*(i+.5)/N));sx.drawImage(v,0,0,sc.width,sc.height);const d=sx.getImageData(0,0,sc.width,sc.height).data,sig=[];let b=0;
+  for(let k=0;k<d.length;k+=4){const r=d[k],g=d[k+1],bl=d[k+2],y=(r+g+bl)/3;b+=y;if(k%8===0)cols.push([r,g,bl]);if(k%16===0)sig.push(y)}
+  bright+=b/(d.length/4);sigs.push(sig);
+  if(pick.has(i)&&frames.length<6){const fc=document.createElement('canvas');fc.width=360;fc.height=Math.round(360*H/W);fc.getContext('2d').drawImage(v,0,0,fc.width,fc.height);frames.push(fc)}}
+ let cuts=0;for(let i=1;i<sigs.length;i++){let df=0;for(let k=0;k<sigs[i].length;k++)df+=Math.abs(sigs[i][k]-sigs[i-1][k]);if(df/sigs[i].length>28)cuts++}
+ const cutsEst=Math.round(cuts*Math.max(1,dur*1.5/N));
+ return {dur,W,H,cuts:cutsEst,bright:bright/N,palette:topColors(cols,6),frames}}
+$('rfF').onchange=async()=>{const f=$('rfF').files[0];if(!f)return;const v=$('rfV');REF=null;v.src=URL.createObjectURL(f);v.style.display='block';$('rfFrames').textContent='';$('rfInfo').textContent='Reading the video…';
+ try{REF=await analyzeVideo(v);const pace=REF.cuts/REF.dur*60;$('rfInfo').textContent=Math.round(REF.dur)+'s · '+(REF.H>REF.W?'vertical':'horizontal')+' · about '+REF.cuts+' cuts ('+(pace>20?'fast':pace>8?'medium':'slow')+' pace) · '+(REF.bright<90?'dark':REF.bright>160?'bright':'balanced')+' look';
+  REF.palette.forEach(h=>{const s=document.createElement('div');s.style.cssText='flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--bd);background:'+h;$('rfFrames').appendChild(s)});
+  REF.frames.forEach(fc=>{fc.style.cssText='flex:none;width:54px;height:auto;border-radius:6px';$('rfFrames').appendChild(fc)});status('Reference ready. Type your topic and tap Run.')}
+ catch(e){$('rfInfo').textContent='Could not read this video. Try an MP4 file.'}};
+async function doRef(p){if(!REF)throw new ApiErr('Pick a reference video first.');
+ const L=Math.max(6,Math.min(60,Math.round(REF.dur))),n=Math.max(3,Math.min(12,REF.cuts+1,Math.floor(L/2))),pace=REF.cuts/REF.dur*60;
+ status('Writing a video in the reference style…');
+ const j=await askJSON('Write on-screen text for a vertical motion-graphics video of '+L+' seconds about: '+p+'. Match a reference video that is '+(pace>20?'fast and punchy':pace>8?'medium paced':'slow and calm')+' with a '+(REF.bright<90?'dark, moody':REF.bright>160?'bright, airy':'balanced')+' look. Use exactly '+n+' scenes; scene seconds must total '+L+'. On-screen text language: '+$('rfL').value+'. Headline under 7 words, sub under 14 words. Return ONLY JSON: {"scenes":[{"headline":string,"sub":string,"emoji":string (one emoji),"seconds":number}]}',{kind:'motion'});
+ if(!Array.isArray(j.scenes)||!j.scenes.length)throw new ApiErr('Got an unexpected answer. Tap Run again.');
+ const pal=REF.palette.slice(),dark=pal.slice().sort((a,b)=>lum(a)-lum(b))[0]||'#111111',acc=pal.slice().sort((a,b)=>sat(b)-sat(a))[0]||'#ff6a2b',fg=lum(dark)<140?'#ffffff':'#111111',useF=$('rfB').value==='frames'&&REF.frames.length;
+ scenes=j.scenes.map((s,i)=>({headline:String(s.headline||''),sub:String(s.sub||''),emoji:String(s.emoji||''),bg:dark,fg,accent:acc,seconds:Math.max(1.5,+s.seconds||L/n),img:useF?REF.frames[i%REF.frames.length]:null}));
+ t0=performance.now();show('motion');$('mst').textContent=scenes.length+' scenes · '+Math.round(scenes.reduce((a,s)=>a+s.seconds,0))+'s · reference style';status('Video ready in the reference style. Tap ● Record video to save it.')}
+
 /* ROUTER + RUN */
 function setSel(id,v,ok){if(ok.includes(String(v)))$(id).value=String(v)}
 async function route(p){const s=p.toLowerCase(),j={tool:'chat'};
  if(/^\s*(say|speak|read( this)?( aloud)?|parayu|parayuka)\b|ithu parayu/.test(s)){j.tool='voice';j.input=p.replace(/^\s*(say|speak|read( this)?( aloud)?|parayu|parayuka)\s*:?\s*/i,'').trim()||p}
+ else if(/\breference\b/.test(s))j.tool='ref';
+ else if(/(animat|slideshow).*(photo|image|picture|pic)|(photo|image|picture|pic)s?\b.*(animat|slideshow|to video)/.test(s))j.tool='anim';
  else if(/\b(poster|image|picture|photo|logo|thumbnail|illustration|drawing|wallpaper|banner|flyer|art)\b/.test(s))j.tool='image';
  else if(/\b(storyboard|reel|ad script|scenes?|shots?)\b/.test(s))j.tool='video';
  else if(/\b(motion|animated|animation|explainer|video)\b/.test(s))j.tool='motion';
@@ -417,7 +532,7 @@ async function route(p){const s=p.toLowerCase(),j={tool:'chat'};
  if(/portrait|story|vertical|9:16/.test(s))j.aspect='portrait';else if(/landscape|horizontal|16:9|youtube thumbnail/.test(s))j.aspect='landscape';else if(/square|1:1/.test(s))j.aspect='square';
  if(j.tool==='three')Object.assign(j,parse3D(p));
  return j}
-const RUN={chat:p=>doChat(p),image:p=>doImage(p),motion:p=>doMotion(p),video:p=>doVideo(p),voice:p=>speak(p),three:(p,j)=>do3D(p,j)};
+const RUN={chat:p=>doChat(p),image:p=>doImage(p),motion:p=>doMotion(p),video:p=>doVideo(p),voice:p=>speak(p),anim:p=>doAnim(p),ref:p=>doRef(p),three:(p,j)=>do3D(p,j)};
 let busy=false;
 function setBusy(b){busy=b;$('arun').disabled=b;$('arun').innerHTML=b?'<span class="spin"></span>':'▶ Run'}
 async function run(){if(busy)return;const p=$('ap').value.trim();if(!p){$('ap').focus();toast('Type a prompt first');return}
